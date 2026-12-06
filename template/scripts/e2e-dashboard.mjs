@@ -3,7 +3,10 @@
  * E2E dashboard — a dependency-free Node app that runs `scripts/e2e.sh` and
  * renders every test as a live semaphore.
  *
- *   pnpm e2e:dash            # then open http://127.0.0.1:4084
+ *   pnpm e2e:dash            # then open http://127.0.0.1:4894
+ *
+ * The port is E2E_PORT_BASE + 94 (environment, else the root .env, else 4800),
+ * so 4894 by default; E2E_DASH_PORT overrides it for one run.
  *
  * How it fits together
  * --------------------
@@ -24,12 +27,12 @@
  * playwright process it is waiting on. Signalling the script alone is not
  * enough: bash defers a trap until its current foreground command returns, so
  * during the Playwright phase nothing would happen at all. e2e.sh's
- * `trap cleanup EXIT INT TERM` then frees only ports 4080-4082.
+ * EXIT trap then stops what it started and frees only its shards' ports.
  *
  * No pattern kill is used anywhere in this file. Every process signalled is
  * either a PID we spawned, a process group we created, or (only after a
  * SIGKILL skipped e2e.sh's own cleanup) whatever `lsof` reports as LISTENING
- * on one of those four ports.
+ * on one of those ports.
  */
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -40,7 +43,6 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
-const PORT = Number(process.env.E2E_DASH_PORT ?? 4084);
 const HOST = "127.0.0.1";
 const COVERAGE_DOC = path.join(ROOT, "e2e-coverage.md");
 const REPORT_DIR = path.join(ROOT, "apps", "web", "playwright-report");
@@ -52,6 +54,67 @@ const ASSETS = new Set(["logo.webp", "favicon.ico"]);
 const PAGE = path.join(HERE, "e2e-dashboard.html");
 const RUNS_DIR = path.join(os.tmpdir(), "{{name}}-e2e-dashboard");
 const MAX_LOG_LINES = 1200;
+
+// ---------------------------------------------------------------------------
+// Ports (exported for scripts/e2e-dashboard.test.mjs)
+// ---------------------------------------------------------------------------
+
+/** The e2e port base when neither the environment nor the root .env sets one. */
+export const DEFAULT_E2E_PORT_BASE = 4800;
+
+/** The KEY=value pairs of a dotenv file, quotes stripped; {} when it is missing. */
+function readDotEnv(file) {
+  const values = {};
+  let text = "";
+  try {
+    text = fs.readFileSync(file, "utf8");
+  } catch {
+    return values;
+  }
+  for (const line of text.split(/\r?\n/)) {
+    const match = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/.exec(line);
+    if (match) values[match[1]] = match[2].replace(/["']/g, "");
+  }
+  return values;
+}
+
+const ROOT_DOTENV = readDotEnv(path.join(ROOT, ".env"));
+
+/**
+ * The e2e port base, read like scripts/e2e.sh reads it: the environment, else
+ * the root .env, else 4800. Shard k's stack lives in the block base + 10k. Every
+ * project on this machine sets its own base, so two projects never share a port.
+ */
+export function e2ePortBase(env = process.env, dotenv = ROOT_DOTENV) {
+  const value = Number(env.E2E_PORT_BASE || dotenv.E2E_PORT_BASE || DEFAULT_E2E_PORT_BASE);
+  return Number.isInteger(value) && value > 0 ? value : DEFAULT_E2E_PORT_BASE;
+}
+
+/** The dashboard's own port: E2E_PORT_BASE + 94, unless E2E_DASH_PORT overrides it. */
+export function dashboardPort(env = process.env, dotenv = ROOT_DOTENV) {
+  if (env.E2E_DASH_PORT) return Number(env.E2E_DASH_PORT);
+  return e2ePortBase(env, dotenv) + 94;
+}
+
+/**
+ * The stack ports of every shard e2e.sh may have started: api, web and worker
+ * health at base + 10k ... base + 10k + 2 for shard k (the layout in
+ * scripts/e2e.sh), shard 1 being 4810-4812 with the default base 4800. Three
+ * shards unless E2E_SHARDS (environment, else the root .env) says more.
+ */
+export function e2eStackPorts(
+  shards = Math.max(3, Number(process.env.E2E_SHARDS || ROOT_DOTENV.E2E_SHARDS) || 0),
+  portBase = e2ePortBase(),
+) {
+  const ports = [];
+  for (let k = 1; k <= shards; k++) {
+    const base = portBase + 10 * k;
+    ports.push(base, base + 1, base + 2);
+  }
+  return ports;
+}
+
+const PORT = dashboardPort();
 
 // ---------------------------------------------------------------------------
 // Pure parsers (exported for scripts/e2e-dashboard.test.mjs)
@@ -66,7 +129,7 @@ const MAX_LOG_LINES = 1200;
 export const STACK_PHASES = [
   { key: "ports", label: "Free test ports", match: /^freeing test ports/ },
   { key: "packages", label: "Build workspace packages", match: /^building workspace packages/ },
-  { key: "databases", label: "Reset test database", match: /^recreating test database/ },
+  { key: "databases", label: "Reset test databases", match: /^recreating test database/ },
   { key: "worker", label: "Start worker", match: /^starting WORKER/ },
   { key: "migrations", label: "Apply migrations", match: /^waiting for migrations/ },
   { key: "api", label: "Start API", match: /^starting API/ },
@@ -608,7 +671,7 @@ function spawnStack(args, baseEnv) {
   // returns, and that command IS `playwright test` — which never saw the
   // signal, so the suite ran on for its full duration. Signalling the GROUP
   // (`process.kill(-pid)`) reaches playwright too; it dies, bash's foreground
-  // command returns, and its `trap cleanup` then frees ports 4080-4082.
+  // command returns, and its `trap cleanup` then frees every shard's ports.
   //
   // This is a group we created and populated ourselves — not a name-pattern
   // kill. Nothing outside this run can be in it.
@@ -675,20 +738,11 @@ function finishRun(exitCode, message) {
 
 /**
  * Last-resort port sweep, used only after a SIGKILL skipped e2e.sh's own
- * cleanup. Kills what is LISTENING on the three e2e ports and nothing else —
+ * cleanup. Kills what is LISTENING on the shards' stack ports and nothing else —
  * never by process name, so it cannot touch another project on this machine.
  */
 function freeE2ePorts() {
-  // Same env vars + defaults as scripts/e2e.sh. This process's own env is what
-  // e2e.sh inherits when it spawns, so it matches the runner's actual ports —
-  // but an override that lives ONLY in .env.e2e (not exported here) is still
-  // out of reach; that file is loaded by e2e.sh itself, not by this script.
-  const ports = [
-    Number(process.env.E2E_API_PORT ?? 4080),
-    Number(process.env.E2E_WEB_PORT ?? 4081),
-    Number(process.env.E2E_WORKER_HEALTH_PORT ?? 4082),
-  ];
-  for (const port of ports) {
+  for (const port of e2eStackPorts()) {
     let pids = [];
     try {
       pids = execFileSync("lsof", ["-ti", `tcp:${port}`, "-sTCP:LISTEN"], { encoding: "utf8" })
@@ -727,7 +781,7 @@ function stopRun() {
     }
   };
 
-  pushLog("[dash] stopping — SIGTERM to the run's process group; e2e.sh's trap then frees ports 4080-4082");
+  pushLog("[dash] stopping — SIGTERM to the run's process group; e2e.sh's trap then frees every shard's ports");
   signalGroup("SIGTERM");
 
   killTimer = setTimeout(() => {

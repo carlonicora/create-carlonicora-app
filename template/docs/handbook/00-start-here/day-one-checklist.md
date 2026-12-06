@@ -147,25 +147,34 @@ endpoint returns the wrong thing, look at the nodes before you look at the code.
 pnpm test
 ```
 
-Three Vitest projects run and all three pass. Be clear about what that proves:
-very little. The API and the shared package ship no spec at all. The web app
-ships eight, all for the application shell — the proxy, the layouts, `AppShell`,
-`requireAdministrator`, the skeletons, `TrialBlockingWrapper`, the locale
-resolution in `apps/web/src/i18n/request.ts` and the metadata helper — and none
-for a feature. `apps/api/vitest.config.ts`,
-`apps/web/vitest.config.ts` and `packages/shared/vitest.config.ts` all set
-`passWithNoTests: true`, which exists because Vitest otherwise exits non-zero on
-"no test files found" and would fail `pnpm test` in a brand-new application
-before a line was written.
+Every workspace's Vitest suite runs, one workspace at a time
+(`turbo run test --concurrency=1`), and all pass. Be clear about what that
+proves: very little. The API and the shared package ship one spec each, for the
+slow-test reporter (`vitest.slow-tests.reporter.ts`, which lists any test over
+one second at the end of a run). The web app ships nine specs for the
+application shell — the proxy, the layouts, the OAuth authorize page,
+`AppShell`, `requireAdministrator`, the skeletons, `TrialBlockingWrapper`, the
+locale resolution in `apps/web/src/i18n/request.ts` and the metadata helper —
+plus the reporter spec, and none for a feature. No config lets an empty run
+pass: an include that matches nothing fails the run instead of reporting green
+with zero files.
 
-So two suites are green and empty, and the third covers only the shell. What the
-configuration does give you is a working harness:
+So two suites only test their own reporter, and the third covers only the
+shell. What the configuration does give you is a working harness:
 
 | Project | Environment | Picks up |
 |---|---|---|
-| `apps/api` | `node`, transformed by SWC | `src/**/*.{test,spec}.ts` |
-| `apps/web` | `jsdom`, with React Testing Library | `src/**/*.{test,spec}.{ts,tsx}` and `__tests__` |
-| `packages/shared` | `node` | `src/**/*.test.ts` |
+| `apps/api` | `node`, transformed by SWC | `src/**/*.spec.ts` and `scripts/**/*.spec.ts` |
+| `apps/web` | `jsdom`, with React Testing Library | `src/**/*.spec.{ts,tsx}` and `__tests__/**/*.spec.{ts,tsx}` |
+| `packages/shared` | `node` | `src/**/*.spec.ts` and `scripts/**/*.spec.ts` |
+
+Only `*.spec.*` runs. A file named `*.test.ts` is never collected. The api and
+web suites each run in two Vitest projects: `fast` (`isolate: false`, one module
+registry per worker) and `isolated` (a fresh registry per file) for every spec
+that calls `vi.mock(`, `vi.doMock(`, `vi.stubGlobal(`, `vi.resetModules(` or
+`modelRegistry.register(`. `vitest.isolation.ts` computes that list when the
+config loads, so there is nothing to keep in sync by hand. File order is
+shuffled on every run.
 
 Write one spec in the API today, even a trivial one, and one for a web feature.
 An empty suite that has never had a passing test in it is a harness nobody has
@@ -183,14 +192,17 @@ covering login, auth guards, the API contract, user management, the smoke paths
 and the service worker.
 
 ```bash
-cp .env.e2e.example .env.e2e
 pnpm test:e2e
 ```
 
-`scripts/e2e.sh` drops and recreates the test database empty, boots a worker, an
-API and a web build on ports 4080 to 4082 with their own Redis queue prefix and
-their own Next.js build directory, waits for the migrations, then runs
-Playwright. The development stack is untouched and can keep running.
+First pick this app's own e2e port base: set `E2E_PORT_BASE` in the root `.env`
+to a free base (4800 is the template's default; `.env.e2e.example` lists every
+input). `scripts/e2e.sh` then starts three isolated stacks. Each one gets its own
+test database (dropped and recreated empty), its own Redis queue prefix, its own
+production web build and its own ports (shard 1 on base + 10 to base + 12, so
+4810 to 4812 by default). Each boots its worker first, waits for the migrations,
+then boots the API and the web server, and Playwright runs one shard of the spec
+files against each. The development stack is untouched and can keep running.
 
 Then watch it instead of reading its output:
 
@@ -198,7 +210,7 @@ Then watch it instead of reading its output:
 pnpm e2e:dash
 ```
 
-The dashboard on `http://127.0.0.1:4084` lists every spec, runs and stops the
+The dashboard on `http://127.0.0.1:4894` (`E2E_PORT_BASE + 94`) lists every spec, runs and stops the
 suite, and serves the HTML report. `apps/web/tests/README.md` documents the
 suite, its fixtures and its personas.
 
@@ -226,7 +238,7 @@ Then pick a route from [Reading order](reading-order.md), or go straight to
 | `apps/api/src/neo4j.migrations/20250901_004.ts` | The seeded administrator and why it has no company |
 | `apps/api/src/config/enums/queue.id.ts` | The one queue the application registers |
 | `packages/nestjs-neo4jsonapi/src/foundations/s3/controllers/s3.controller.ts` | The three storage endpoints |
-| `apps/api/vitest.config.ts` | The API harness, and why `oxc` is off |
+| `apps/api/vitest.config.ts` | The API harness, its `fast` and `isolated` projects, and why `oxc` is off |
 | `apps/web/vitest.config.ts` | The jsdom harness |
 | `apps/web/tests/README.md` | The end-to-end suite |
 | `scripts/e2e.sh` | What the e2e run boots, and how it stays clear of the dev stack |
@@ -242,9 +254,8 @@ Then pick a route from [Reading order](reading-order.md), or go straight to
 - Step 4 assumes an email provider is unconfigured, which is the shipped state.
   With `EMAIL_PROVIDER` set, the activation mail is really sent, and the address
   you invent had better exist.
-- The API and the shared package ship no spec; their suites pass only because
-  of `passWithNoTests`. The web app's nine specs cover the shell, not any
-  feature.
+- The API and the shared package ship only the slow-test reporter's spec. The
+  web app's nine specs cover the shell, not any feature.
 - The Cypher in step 7 was written from the membership queries, not run against
   a live database. The `Module` query in particular assumes the seed migration
   has completed.

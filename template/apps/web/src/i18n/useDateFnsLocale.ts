@@ -1,15 +1,9 @@
 "use client";
 
+import { useDateLocale } from "@carlonicora/nextjs-jsonapi/date-locale";
 import type { Locale } from "date-fns";
-import { enGB, it } from "date-fns/locale";
-import { useLocale } from "next-intl";
-
-const dateFnsLocales: Record<string, Locale> = {
-  en: enGB,
-  it: it,
-};
+import { dateFnsLocaleFor } from "./dateFnsLocale";
 
 export function useDateFnsLocale(): Locale {
-  const locale = useLocale();
-  return dateFnsLocales[locale] ?? enGB;
+  return dateFnsLocaleFor(useDateLocale().locale);
 }

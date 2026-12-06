@@ -97,6 +97,24 @@ describe("proxy", () => {
     expect(cookies.some((c) => c.startsWith("refreshToken=;") && /Expires=Thu, 01 Jan 1970/i.test(c))).toBe(true);
   });
 
+  it("refreshed token cookie expires in 1y", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    try {
+      fetchMock.mockResolvedValue(
+        new Response(JSON.stringify({ data: { attributes: { token: "fresh" } } }), { status: 200 }),
+      );
+      const response = await proxy(request("/users", { token: jwt(60), refreshToken: "ok" }));
+
+      expect(response.headers.get("location")).toBeNull();
+      const tokenCookie = setCookies(response).find((c) => c.startsWith("token=fresh;"));
+      expect(tokenCookie).toBeDefined();
+      expect(tokenCookie).toContain("Expires=Fri, 01 Jan 2027 00:00:00 GMT");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("leaves a logged-in user on / in the app", async () => {
     const response = await proxy(request("/", { refreshToken: "ok", token: jwt(3600) }));
 

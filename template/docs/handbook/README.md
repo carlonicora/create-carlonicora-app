@@ -84,6 +84,8 @@ Three routes through the handbook, with time estimates, are in
 - [Backend: services](02-framework/rulebook/backend/04-services.md) — rulebook copy.
 - [Backend: controllers](02-framework/rulebook/backend/05-controllers.md) — rulebook copy.
 - [Backend: LLM calls](02-framework/rulebook/backend/06-llm-calls.md) — rulebook copy.
+- [Backend: queue workers](02-framework/rulebook/backend/07-queue-workers.md) — rulebook copy.
+- [Backend: scheduled jobs](02-framework/rulebook/backend/08-scheduled-jobs.md) — rulebook copy.
 - [Backend: template](02-framework/rulebook/backend/template.md) — rulebook copy.
 - [Frontend: models](02-framework/rulebook/frontend/01-models.md) — rulebook copy.
 - [Frontend: interfaces](02-framework/rulebook/frontend/02-interfaces.md) — rulebook copy.
@@ -94,7 +96,7 @@ Three routes through the handbook, with time estimates, are in
 - [Frontend: routes and Cache Components](02-framework/rulebook/frontend/07-routes-and-cache-components.md) — rulebook copy.
 - [Frontend: template](02-framework/rulebook/frontend/template.md) — rulebook copy.
 
-The twenty-one rulebook pages are byte-for-byte copies of the `nja` plugin's
+The twenty-three rulebook pages are byte-for-byte copies of the `nja` plugin's
 architecture references. Edit them in the plugin and re-copy; an edit made here
 is lost on the next sync, and the checker skips their citations because those
 point at the plugin's own tree.
@@ -182,7 +184,7 @@ point at the plugin's own tree.
 
 - The index lists pages, not headings. Anchors inside a page are not validated
   against this file, so a renamed heading breaks nothing here.
-- The twenty-one rulebook pages are excluded from path and link checking. Their
+- The twenty-three rulebook pages are excluded from path and link checking. Their
   citations point at the `nja` plugin's tree, which a generated app does not
   contain, so a broken citation inside one of them is invisible to
   `pnpm check:handbook`.

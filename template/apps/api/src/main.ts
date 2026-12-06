@@ -25,5 +25,12 @@ bootstrap({
   // without these routes every help page answers 404. Every guide not marked draft
   // becomes world-readable.
   howTo: { publicRoutes: true },
+  // Self-service account deletion, 7-day grace; library default is off.
+  accountDeletion: {},
+  // Assistant skills (company skills, global skills, /name triggers). Library default is off.
+  skill: {},
+  // Offline mode: the replay marker and the offline-change-sets service. The receiving
+  // route is src/features/essentials/offline-change-set. Library default is off.
+  offline: { changeSets: true },
   openApi: getOpenApiConfig(),
 });

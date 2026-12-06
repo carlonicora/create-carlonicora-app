@@ -1,5 +1,24 @@
 import { FeatureIds } from "@/enums/feature.ids";
 import {
+  AccountDeletionModule,
+  BlogCategoryModule,
+  BlogCategoryTranslationModule,
+  BlogPostModule,
+  BlogPostTranslationModule,
+  BlogSettingsModule,
+  DiscordConnectConfirmationModule,
+  DiscordConnectIntentModule,
+  DiscordConnectionModule,
+  EmailAutomationCandidateModule,
+  EmailBlastAudienceModule,
+  EmailBlastDeliveryModule,
+  EmailBlastModule,
+  offlineModules,
+  PendingRegistrationModule,
+  referralAdminModules,
+  SkillModule,
+  StripeCouponCodeModule,
+  StripeCouponModule,
   AiConnectionModule,
   analyticsModules,
   AssistantActionModule,
@@ -108,6 +127,16 @@ const allModules = {
   ReferralStats: ReferralStatsModule(moduleFactory),
   AuditLog: AuditLogModule(moduleFactory),
   Auth: AuthModule(moduleFactory),
+  PendingRegistration: PendingRegistrationModule(moduleFactory),
+  // Self-service account deletion (Settings › Account, the keep link, the
+  // admin trigger). Opt-in: the API side is switched on in apps/api main.ts.
+  AccountDeletion: AccountDeletionModule(moduleFactory),
+  // Connect Discord to an existing account (Settings › My Profile):
+  // the status read, the start of a Connect and its confirmation.
+  DiscordConnection: DiscordConnectionModule(moduleFactory),
+  DiscordConnectIntent: DiscordConnectIntentModule(moduleFactory),
+  DiscordConnectConfirmation: DiscordConnectConfirmationModule(moduleFactory),
+  Skill: SkillModule(moduleFactory),
   Company: CompanyModule(moduleFactory),
   Feature: FeatureModule(moduleFactory),
   Module: ModuleModule(moduleFactory),
@@ -131,6 +160,8 @@ const allModules = {
   Billing: BillingModule(moduleFactory),
   StripeUsage: StripeUsageModule(moduleFactory),
   StripePromotionCode: StripePromotionCodeModule(moduleFactory),
+  StripeCoupon: StripeCouponModule(moduleFactory),
+  StripeCouponCode: StripeCouponCodeModule(moduleFactory),
   // OAuth module
   OAuth: OAuthModule(moduleFactory),
   // Waitlist modules
@@ -142,6 +173,18 @@ const allModules = {
   EmailAutomationStep: EmailAutomationStepModule(moduleFactory),
   EmailAutomationEnrollment: EmailAutomationEnrollmentModule(moduleFactory),
   EmailAutomationTrigger: EmailAutomationTriggerModule(moduleFactory),
+  EmailAutomationCandidate: EmailAutomationCandidateModule(moduleFactory),
+  // Email blast modules — the components live in
+  // @carlonicora/nextjs-jsonapi/components.
+  EmailBlast: EmailBlastModule(moduleFactory),
+  EmailBlastDelivery: EmailBlastDeliveryModule(moduleFactory),
+  EmailBlastAudience: EmailBlastAudienceModule(moduleFactory),
+  // Blog modules — the components live in @carlonicora/nextjs-jsonapi/blog.
+  BlogPost: BlogPostModule(moduleFactory),
+  BlogPostTranslation: BlogPostTranslationModule(moduleFactory),
+  BlogCategory: BlogCategoryModule(moduleFactory),
+  BlogCategoryTranslation: BlogCategoryTranslationModule(moduleFactory),
+  BlogSettings: BlogSettingsModule(moduleFactory),
   // Two-factor authentication modules
   TotpAuthenticator: TotpAuthenticatorModule(moduleFactory),
   TotpSetup: TotpSetupModule(moduleFactory),
@@ -182,6 +225,10 @@ const allModules = {
   ...tokenUsageModules(moduleFactory),
   // Analytics modules
   ...analyticsModules(moduleFactory),
+  // Referral admin report resources plus the public link-visit write.
+  ...referralAdminModules(moduleFactory),
+  // Offline mode: the change package the device sends and the sync answer.
+  ...offlineModules(moduleFactory),
 } satisfies Record<string, ModuleWithPermissions>;
 
 // Export type derived from the object - NO DUPLICATION

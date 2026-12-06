@@ -55,6 +55,8 @@ README.md
 02-framework/rulebook/backend/04-services.md
 02-framework/rulebook/backend/05-controllers.md
 02-framework/rulebook/backend/06-llm-calls.md
+02-framework/rulebook/backend/07-queue-workers.md
+02-framework/rulebook/backend/08-scheduled-jobs.md
 02-framework/rulebook/backend/template.md
 02-framework/rulebook/frontend/01-models.md
 02-framework/rulebook/frontend/02-interfaces.md

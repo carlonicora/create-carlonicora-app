@@ -10,6 +10,40 @@
         "from": "Reference values (a360ai `apps/web/src/app/globals.css`; per-app values may differ — check the app's `docs/UI.md`):",
         "to": "Reference values (`apps/web/src/app/globals.css`; per-app values may differ):"
       }
+    ],
+    "frontend/06-blocknote.md": [
+      {
+        "from": "Reference implementations: wyrdli `ClueEditor.tsx` (two form fields) and\na360ai `OpportunityEditor.tsx` (container-driven `notes`).",
+        "to": "Reference implementations: an editor with two form fields, and one whose\ncontainer drives a `notes` field."
+      }
+    ],
+    "backend/01-entity-basics.md": [
+      {
+        "from": "Guard it in the app with a label-tenancy spec (a360ai: `apps/api/src/common/tenancy/label-tenancy.spec.ts`):",
+        "to": "Guard it in the app with a label-tenancy spec:"
+      }
+    ],
+    "backend/08-scheduled-jobs.md": [
+      {
+        "from": "The reference is the identity-document retention job of the a360ai app: `apps/api/src/features/proceedings/id-document/services/id-document.scan-retention.cron.service.ts`, registered in `id-document.module.ts`, with its spec beside it. `apps/api/src/features/legalresearches/legalresearchmessage/crons/legalresearch.run.sweep.cron.service.ts` mirrors it with one `cls.run()` per company and per record.",
+        "to": "The reference shape is a retention cron service registered in its feature module, with its spec beside it; a sweep cron mirrors it with one `cls.run()` per company and per record."
+      }
+    ],
+    "decisions.md": [
+      {
+        "from": "In a360ai, 48 such descriptors (companies, activity logs, research messages, portal records…) were readable across tenants through `search_entities`,",
+        "to": "In one app, 48 such descriptors (companies, activity logs, messages, portal records…) were readable across tenants through `search_entities`,"
+      }
+    ],
+    "backend/07-queue-workers.md": [
+      {
+        "from": "The reference is the legal research worker of the a360ai app: `apps/api/src/features/legalresearches/legalresearchmessage/processors/legalresearchmessage.processor.ts`, with the claim and token-checked writes in `legalresearch/repositories/legalresearch.repository.ts` (`claimRun`, `releaseRun`, `markStarted`, `markCompleted`, `markFailed`), the enqueue in `legalresearchmessage/services/legalresearchmessage.service.ts` (`startRun`), the queue options in `legalresearchmessage/legalresearch.queue.options.ts`, and its spec beside the processor.",
+        "to": "The reference shape is a processor with its claim and token-checked writes in the repository (`claimRun`, `releaseRun`, `markStarted`, `markCompleted`, `markFailed`), the enqueue in the service (`startRun`), the queue options in a `*.queue.options.ts` file, and its spec beside the processor."
+      },
+      {
+        "from": "The judicial act and judicial act review processors of the a360ai app (`apps/api/src/features/strategies/judicial-act/processors/judicial-act.processor.ts`, `judicial-act-review/processors/judicial-act-review.processor.ts`) are the two cases.",
+        "to": "Long model-generation processors are the typical case."
+      }
     ]
   }
 }

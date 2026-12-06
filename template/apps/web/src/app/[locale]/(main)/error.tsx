@@ -1,5 +1,6 @@
 "use client";
 
+import type { Translator } from "@/i18n/messages.types";
 import { Button, ErrorDetails, Logout } from "@carlonicora/nextjs-jsonapi/components";
 import { useMessages, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -87,7 +88,7 @@ interface ErrorPageProps {
   messages: any;
   showGoBack?: boolean;
   router?: ReturnType<typeof useRouter>;
-  t: ReturnType<typeof useTranslations>;
+  t: Translator;
 }
 
 function ErrorPage({ code, reset, messages, showGoBack, router, t }: ErrorPageProps) {

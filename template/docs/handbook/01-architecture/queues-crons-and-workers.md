@@ -33,8 +33,8 @@ projects and several environments. Two stacks with the same `REDIS_QUEUE`
 consume the *same* queues — a job enqueued by one is executed by the other,
 against the other stack's Neo4j database, with the other stack's configuration.
 Nothing detects it; the job simply succeeds in the wrong place. This is why
-`.env.e2e.example` insists `E2E_REDIS_QUEUE` differ from the dev stack's
-`REDIS_QUEUE`, and why the default is `default` — a value you are meant to
+`.env.e2e.example` insists `E2E_QUEUE_PREFIX` differ from the dev stack's
+`REDIS_QUEUE` (and why the e2e runner gives every shard its own prefix), and why the default is `default` — a value you are meant to
 replace. `.env.example` sets it to `{{name}}`.
 
 `defaultJobOptions` means completed jobs are removed immediately and failed jobs

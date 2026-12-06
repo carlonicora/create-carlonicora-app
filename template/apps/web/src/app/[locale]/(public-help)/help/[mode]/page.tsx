@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { HelpPageChrome } from "@/features/essentials/how-to/components/HelpPageChrome";
+import { isHelpMode } from "@/features/essentials/how-to/helpMode";
 import { Link } from "@/i18n/navigation";
 import { fetchPublicHowTos } from "../_data/publicHowTo";
 
@@ -37,7 +38,7 @@ async function ModeArticles({ mode }: { mode: HelpMode }) {
 
 export default async function HelpModePage({ params }: { params: Promise<{ mode: string }> }) {
   const { mode } = await params;
-  if (!(HELP_MODES as readonly string[]).includes(mode)) notFound();
+  if (!isHelpMode(mode)) notFound();
   const t = await getTranslations();
 
   return (
@@ -49,7 +50,7 @@ export default async function HelpModePage({ params }: { params: Promise<{ mode:
       ]}
     >
       <Suspense fallback={null}>
-        <ModeArticles mode={mode as HelpMode} />
+        <ModeArticles mode={mode} />
       </Suspense>
     </HelpPageChrome>
   );

@@ -5,7 +5,7 @@ const createMDX = require("@next/mdx");
 const withNextIntl = createNextIntlPlugin();
 const withMDX = createMDX({ extension: /\.mdx?$/ });
 
-module.exports = withNextIntl(
+const nextConfig = withNextIntl(
   withMDX(
     createNextConfig({
       devOrigins: ["{{name}}.test"],
@@ -14,30 +14,24 @@ module.exports = withNextIntl(
       // No turnstile (nothing renders a widget) and no googleFonts (next/font self-hosts Inter).
       services: ["stripe", "discord", "googleMaps"],
       mdx: true,
-      serwist: true,
-      // createSerwistRoute must live under a [path] dynamic segment, but the
-      // PUBLIC worker URL must stay /sw.js — push subscriptions and the
-      // registration in usePWA depend on it.
-      //
-      // Development gets the push-only public/sw-dev.js instead. A caching worker
-      // in dev stores Turbopack dev chunks via its CacheFirst rule for
-      // /_next/static/*.js; that graph is rebuilt on every HMR pass, so the worker
-      // then serves a stale sibling chunk and Turbopack throws "module factory is
-      // not available" during module evaluation — before React renders.
-      //
-      // beforeFiles, not afterFiles: it runs ahead of the filesystem, so the dev
-      // destination resolves to public/sw-dev.js rather than 404ing.
-      rewrites: async () => {
-        const isDev = process.env.NODE_ENV !== "production";
-        return {
-          beforeFiles: isDev
-            ? [{ source: "/sw.js", destination: "/sw-dev.js" }]
-            : [
-                { source: "/sw.js", destination: "/serwist/sw.js" },
-                { source: "/sw.js.map", destination: "/serwist/sw.js.map" },
-              ],
-        };
-      },
     }),
   ),
 );
+
+// A sharded e2e run (scripts/e2e.sh) builds the app once per shard, because each shard's
+// NEXT_PUBLIC_* URLs carry its own ports and are inlined at build time. createNextConfig
+// gives every E2E_BUILD the same ".next-e2e", so the other shards name their own directory.
+// Set for `next build` AND `next start`, like E2E_BUILD.
+if (process.env.E2E_BUILD === "true" && process.env.E2E_DIST_DIR) {
+  nextConfig.distDir = process.env.E2E_DIST_DIR;
+}
+
+// Dev only (the flag is read only by `next dev`). By default React's server-component debug
+// data reaches the browser over the dev server's websocket, keyed to the one request that
+// rendered the page, and the page does not start until that channel delivers. The offline
+// shell (src/app/[locale]/offline) is a page cached by the service worker: offline there is
+// no websocket and the request is long gone, so the cached shell would never start and every
+// offline page would be blank. false puts the same debug data inside the page's own stream.
+nextConfig.experimental = { ...nextConfig.experimental, reactDebugChannel: false };
+
+module.exports = nextConfig;

@@ -7,8 +7,11 @@ import {
 } from "@/features/common/components/navigations/sidebar.items";
 import { UserSidebarFooter } from "@/features/common/components/navigations/UserSidebarFooter";
 import { useRouter } from "@/i18n/navigation";
-import { isStripeConfigured } from "@carlonicora/nextjs-jsonapi/billing";
-import { usePageUrlGenerator } from "@carlonicora/nextjs-jsonapi/client";
+// getStripePublishableKey (from /client), NOT isStripeConfigured (from /billing):
+// this component is mounted on every page, and /billing exists specifically to
+// keep Stripe.js out of the global bundle — isStripeConfigured lives in
+// StripeProvider.tsx, which imports @stripe/stripe-js at module scope.
+import { getStripePublishableKey, usePageUrlGenerator } from "@carlonicora/nextjs-jsonapi/client";
 import {
   HoverCard,
   HoverCardContent,
@@ -35,11 +38,15 @@ import {
   CoinsIcon,
   CreditCardIcon,
   CrownIcon,
+  GiftIcon,
   HistoryIcon,
   HomeIcon,
   PlugZapIcon,
+  SendIcon,
   UsersIcon,
+  WandSparklesIcon,
 } from "lucide-react";
+import type { EntityName } from "@/i18n/messages.types";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -56,6 +63,9 @@ export default function CommonSidebar() {
     useCurrentUserContext();
   const generateUrl = usePageUrlGenerator();
   const t = useTranslations();
+  // Module names are runtime strings; t.has confirms the entities.* key exists,
+  // and only then is the name typed as a known entity.
+  const isEntityName = (name: string): name is EntityName => t.has(`entities.${name as EntityName}`);
   const { notifications } = useNotificationContext();
   const [notificationModalOpen, setNotificationModalOpen] = useState(false);
   const [openHoverCard, setOpenHoverCard] = useState<string | null>(null);
@@ -108,12 +118,13 @@ export default function CommonSidebar() {
               !m.pageUrl ||
               (m.feature && !hasAccesToFeature(m.feature)) ||
               !hasPermissionToModule({ module: m, action: Action.Read }) ||
-              !t.has(`entities.${m.name}`)
+              !isEntityName(m.name)
             ) {
               continue;
             }
+            const entityName: EntityName = m.name;
             favouriteItems.push({
-              title: t(`entities.${m.name}`, { count: 2 }),
+              title: t(`entities.${entityName}`, { count: 2 }),
               url: generateUrl({ page: m }),
               icon: m.icon,
               testId: `sidebar-fav-${m.name}-link`,
@@ -145,24 +156,25 @@ export default function CommonSidebar() {
         if (hasAccesToFeature(feature.feature)) {
           const modules: ModuleWithPermissions[] = Modules.findByFeature(feature.feature);
 
-          const permittedModules = modules.filter(
-            (m) =>
-              m.pageUrl && hasPermissionToModule({ module: m, action: Action.Read }) && t.has(`entities.${m.name}`),
+          const permittedModules = modules.flatMap((m) =>
+            m.pageUrl && hasPermissionToModule({ module: m, action: Action.Read }) && isEntityName(m.name)
+              ? [{ module: m, entityName: m.name }]
+              : [],
           );
 
           if (permittedModules.length > 0) {
-            const moduleUrls = permittedModules.map((m) => m.pageUrl).filter(Boolean) as string[];
+            const moduleUrls = permittedModules.map(({ module }) => module.pageUrl).filter(Boolean) as string[];
             response.get("features")?.items.push({
               title: t(`feature-name`, { name: feature.name }),
               url: `/feature/${feature.name}`,
               icon: feature.icon,
               testId: `sidebar-${feature.name}-link`,
               activeUrls: [`/feature/${feature.name}`, ...moduleUrls],
-              items: permittedModules.map((m) => ({
-                title: t(`entities.${m.name}`, { count: 2 }),
-                url: generateUrl({ page: m }),
-                icon: m.icon,
-                testId: `sidebar-${m.name}-link`,
+              items: permittedModules.map(({ module, entityName }) => ({
+                title: t(`entities.${entityName}`, { count: 2 }),
+                url: generateUrl({ page: module }),
+                icon: module.icon,
+                testId: `sidebar-${module.name}-link`,
               })),
             });
           }
@@ -179,10 +191,10 @@ export default function CommonSidebar() {
     // on every (admin) page, so the rail never advertises a destination that
     // would answer 404.
     //
-    // The entries mirror the platform group of the library's
+    // The first entries mirror the platform group of the library's
     // AdminIndexContainer (the page an administrator lands on at `/`): same
-    // destinations, same order. Products appears only when Stripe is
-    // configured, exactly as the index does. The group key is "administration"
+    // destinations, same order; email blasts, referrals and skills follow.
+    // Products appears only when Stripe is configured, exactly as the index does. The group key is "administration"
     // because the render loop derives the group label from it via
     // t("common.sidebar", { type: groupLabel }).
     if (hasRole(RoleId.Administrator)) {
@@ -217,7 +229,28 @@ export default function CommonSidebar() {
             testId: "sidebar-ai-connections-link",
             activeUrls: ["/administration/ai-connections"],
           },
-          ...(isStripeConfigured()
+          {
+            title: t(`emailBlasts.admin.title`),
+            url: generateUrl({ page: `/administration/email-blasts` }),
+            icon: SendIcon,
+            testId: "sidebar-email-blasts-link",
+            activeUrls: ["/administration/email-blasts"],
+          },
+          {
+            title: t(`referral.admin.title`),
+            url: generateUrl({ page: `/administration/referrals` }),
+            icon: GiftIcon,
+            testId: "sidebar-referrals-link",
+            activeUrls: ["/administration/referrals"],
+          },
+          {
+            title: t(`entities.skills`, { count: 2 }),
+            url: generateUrl({ page: `/administration/skills` }),
+            icon: WandSparklesIcon,
+            testId: "sidebar-skills-link",
+            activeUrls: ["/administration/skills"],
+          },
+          ...(getStripePublishableKey()
             ? [
                 {
                   title: t(`billing.admin.products.title`),
@@ -356,7 +389,7 @@ export default function CommonSidebar() {
               </SidebarMenu>
             </SidebarGroup>
           ))}
-        {company && !company.isActiveSubscription && isStripeConfigured() && (
+        {company && !company.isActiveSubscription && !!getStripePublishableKey() && (
           <SidebarGroup className="mt-auto px-2 pb-2">
             <SidebarMenu>
               <SidebarMenuItem>

@@ -336,27 +336,33 @@ server renders — the module bootstrapper above all — and only a real
 
 ---
 
-## ADR-0013 — Serwist with a default-deny runtime cache
+## ADR-0013 — The library's static service worker, navigations only
 
 **Status** Accepted
 
-**Context.** Serwist ships a `defaultCache` preset. It `NetworkFirst`-caches
-same-origin JSON and carries a same-origin catch-all, which means
-authentication-scoped bytes can end up on disk and "nothing sensitive is
-cached" becomes unprovable.
+**Context.** A runtime-caching worker built per app (previously Serwist, with
+its own cache allowlist) has to be compiled by a route, rewritten to the
+public URL, swapped for a push-only worker in development so it cannot serve
+stale bundler chunks, and kept in step by hand across every app. Any cache
+rule that admits same-origin responses also makes "nothing auth-scoped is on
+disk" something to prove rather than a property of the worker.
 
-**Decision.** `apps/web/src/app/sw.ts` declares its own `runtimeCaching`
-allowlist that ends in `NetworkOnly`. Navigations, RSC payloads, `/api/` and
-everything cross-origin are network-only; only hashed build assets, self-hosted
-fonts and a short allowlist of static images are cached, each with an explicit
-expiration. `skipWaiting` is false so the user, not the worker, decides when to
-reload and lose form state.
+**Decision.** `apps/web/public/sw.js` is the standard worker of
+`@carlonicora/nextjs-jsonapi`, copied byte for byte and served as a static
+file in every environment; the per-app values live in
+`apps/web/public/sw-config.js`. It intercepts navigations only and caches only
+`apps/web/public/offline.html`, so a failed navigation gets the offline page
+and nothing else reaches a cache. Shell and image caching exist only behind
+the opt-in offline mode (`offlineShell` in `apps/web/public/sw-config.js`).
+The worker never calls `skipWaiting` on its own: the user, not the worker,
+decides when to reload and lose form state.
 
-The obligation attached to this decision is written into the file: if any entry
-is relaxed, a `caches.delete()` sweep on logout and on company switch becomes
-mandatory.
+The obligation attached to this decision is enforced by
+`apps/web/src/__tests__/service-worker-files.spec.ts`: `apps/web/public/sw.js`
+must stay byte-identical to the library's copy, so a change goes through a
+library release.
 
-**Evidence** `apps/web/src/app/sw.ts` · `apps/web/next.config.js`
+**Evidence** `apps/web/public/sw.js` · `apps/web/public/sw-config.js`
 
 ---
 
@@ -371,12 +377,17 @@ compile timeouts, and the failures look like application bugs.
 **Decision.** `scripts/e2e.sh` builds the web application and runs
 `next start`. The build uses `E2E_BUILD=true`, which makes `createNextConfig`
 (the package's `/next-config` helper that `next.config.js` calls) emit into
-`.next-e2e` — a separate directory, so an e2e run cannot clobber the
-`.next` a dev server is serving and leave every route 404ing. The whole stack
-runs on its own ports — 4080 for the API, 4081 for the web process, 4082
-reserved for the worker health endpoint, and 4084 for the results dashboard —
-with its own Neo4j database and its own Redis queue prefix, and the worker is started alone
-first so migrations complete before the API and web processes check the schema.
+`.next-e2e` (and `.next-e2e-s<k>` for shard k, through `E2E_DIST_DIR`) — a
+separate directory, so an e2e run cannot clobber the `.next` a dev server is
+serving and leave every route 404ing. The API is built once into
+the api's `dist-e2e` directory, never `dist`. A full run starts three isolated stacks and
+gives each a shard of the spec files. Each stack has its own 10-port block —
+`E2E_PORT_BASE + 10k` for the API, + 1 for the web process, + 2 reserved for
+the worker health endpoint (4810 to 4812 for shard 1 with the default base
+4800), and base + 94 for the results dashboard — its own Neo4j database and its
+own Redis queue prefix. Each worker is started alone first so migrations
+complete before the API and web processes check the schema. Every app on one
+machine sets its own `E2E_PORT_BASE`, so two apps can run e2e at once.
 
 **Evidence** `scripts/e2e.sh` · `apps/web/next.config.js` ·
 `.env.e2e.example`
@@ -418,7 +429,7 @@ exist, because `pnpm check:handbook` verifies every path on this page.
 | `versions.production.json` | the npm pins the Docker build substitutes |
 | `scripts/sync-production-versions.js` | how those pins are derived |
 | `packages/nextjs-jsonapi/package.json` | the fifteen entry points and the Base UI dependency |
-| `apps/web/src/app/sw.ts` | the default-deny cache policy and its obligation |
+| `apps/web/public/sw.js` | the navigations-only worker and its byte-identity guard |
 
 ## Gaps and drift
 

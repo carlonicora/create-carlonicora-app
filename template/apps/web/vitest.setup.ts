@@ -1,5 +1,24 @@
 import "@testing-library/jest-dom/vitest";
-import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { afterEach, beforeEach, vi } from "vitest";
+
+// Perf, not behaviour: the @carlonicora/nextjs-jsonapi components barrel injects
+// <style> tags on import (sonner and vaul rules). jsdom's getComputedStyle
+// re-matches every injected rule, and role queries plus user-event's
+// pointer-events check call it per element and ancestor. The barrel is imported
+// by the spec after this file runs, so strip the tags before every test rather
+// than once here.
+beforeEach(() => {
+  document.head.querySelectorAll("style").forEach((style) => style.remove());
+});
+
+// RTL registers its auto-cleanup `afterEach` when its module is first evaluated.
+// The fast project runs isolate:false (see vitest.config.ts), so the module is
+// evaluated once per worker and every later file in that worker would keep the
+// previous test's DOM. This setup file runs for every file, so register it here.
+afterEach(() => {
+  cleanup();
+});
 
 // Mock shepherd.js CSS import to avoid PostCSS processing issues
 // This is needed because @carlonicora/nextjs-jsonapi/components re-exports

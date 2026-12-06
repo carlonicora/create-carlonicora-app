@@ -13,8 +13,8 @@
     }
   },
   "scripts": {
-    "build": "tsup",
-    "dev": "tsup --watch",
+    "build": "tsup && tsc -p tsconfig.json --emitDeclarationOnly",
+    "dev": "tsup --watch --onSuccess \"tsc -p tsconfig.json --emitDeclarationOnly\"",
     "clean": "rm -rf dist",
     "test": "vitest run",
     "test:watch": "vitest"

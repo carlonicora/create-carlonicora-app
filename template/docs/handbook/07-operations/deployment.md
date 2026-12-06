@@ -217,9 +217,9 @@ and the pin — which the release page explains.
   `NEXT_PUBLIC_ADDRESS` pointing at ports 3000 and 3001. Those are not this
   template's ports — `.env.example` uses 4050 and 4051 — but nothing in CI
   serves traffic, so the values only have to exist.
-- `pnpm test` in CI exercises little: the api and `packages/shared` ship no
-  spec and pass through `passWithNoTests`, and the web app's nine specs cover
-  only the application shell.
+- `pnpm test` in CI exercises little: the api and `packages/shared` ship only
+  the slow-test reporter's spec, and the web app's nine other specs cover only
+  the application shell.
 - `scripts/check-dep-drift.js` hard-requires both submodules, so `pnpm lint`
   cannot run on a checkout created with `--skip-git` until
   `git submodule update --init` has been run.

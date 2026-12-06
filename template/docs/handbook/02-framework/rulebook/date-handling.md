@@ -3,7 +3,7 @@ title: Date and DateTime Handling (cross-cutting)
 section: 02-framework
 ---
 
-<!-- Copied verbatim from the nja plugin, skill nja-architecture, version 1.24.0, on 2026-10-22. Do not edit here; re-copy when the plugin updates. -->
+<!-- Copied verbatim from the nja plugin, skill nja-architecture, version 1.38.0, on 2026-12-06. Do not edit here; re-copy when the plugin updates. -->
 
 ---
 id: date-handling
@@ -67,6 +67,9 @@ Read this file when:
 
 2. **A point in time (timestamped event) MUST use `type: "datetime"`** in the entity descriptor — never `"string"`, never `"date"`.
    *Examples: `createdAt`, `updatedAt`, `signedOffAt`, `confirmedAt`, `processedAt`.*
+
+2b. **A time of day (no date) MUST use `type: "time"`** — never `"string"`, never `"datetime"`. Stored as a Neo4j `LocalTime`; on the wire and in the frontend it is the string `"HH:mm"` (24-hour), never a JS `Date`. Custom Cypher casts it with `localtime($field)`. To combine it with a `date` field into an instant, use `datetime({date: n.day, time: n.time, timezone: '<IANA zone>'})`.
+   *Example: a deadline's optional `dueTime` beside its `dueDate`.*
 
 3. **Custom Cypher writes MUST cast scalars with `date(left($field, 10))` or `datetime($field)`** — never `SET n.foo = $foo` for a date/datetime field. The framework only auto-casts properties declared in the descriptor and routed through `create` / `put` / `patch`; ad-hoc `executeInTransaction` and custom service helpers bypass that path.
 
@@ -243,6 +246,7 @@ method, and never re-implement it inline.
 |---|---|
 | A calendar day with no time component (invoice date, hire date, birthday, due date) | `type: "date"` |
 | A precise instant a thing happened (createdAt, signedOffAt, processedAt) | `type: "datetime"` |
+| A time of day with no date (an opening hour, the time a deadline falls due on its `date` day) | `type: "time"` — a Neo4j `LocalTime`, sent and received as `"HH:mm"`; DTO `@Matches(/^([01]\d\|2[0-3]):[0-5]\d$/)`; frontend keeps it a `string` (no `Date`, so no zone shift); custom Cypher casts `localtime($v)` |
 | A short code, label, year (`"2026"`, `"Q3"`, `"FY26"`) | `type: "string"` |
 | An ISO-8601-shaped string the user freely edits | **Reconsider** — almost always actually a `"date"` or `"datetime"` |
 

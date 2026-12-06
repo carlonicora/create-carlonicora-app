@@ -23,6 +23,7 @@ type JsonApiResource = {
   id: string;
   type: string;
   attributes?: Record<string, unknown>;
+  meta?: Record<string, unknown>;
   relationships?: Record<string, { data?: { id: string; type: string } | { id: string; type: string }[] }>;
 };
 
@@ -81,7 +82,11 @@ export async function login(params: { email: string; password: string }): Promis
     modules: relatedIds(user, "modules", "module")
       .map((id) => included.find((resource) => resource.id === id))
       .filter((resource): resource is JsonApiResource => !!resource)
-      .map((resource) => ({ id: resource.id, permissions: resource.attributes?.permissions })),
+      // The module serialiser puts permissions in `meta`, not `attributes` (the app's
+      // own Module.rehydrate reads jsonApi.meta.permissions). Read from attributes, every
+      // planted module carries undefined permissions and a server-side permission
+      // check (checkPermissionsFromServer) throws on the page.
+      .map((resource) => ({ id: resource.id, permissions: resource.meta?.permissions })),
   };
 }
 

@@ -3,7 +3,7 @@ title: Anti-Patterns Detection Guide
 section: 02-framework
 ---
 
-<!-- Copied verbatim from the nja plugin, skill nja-architecture, version 1.24.0, on 2026-10-22. Do not edit here; re-copy when the plugin updates. -->
+<!-- Copied verbatim from the nja plugin, skill nja-architecture, version 1.38.0, on 2026-12-06. Do not edit here; re-copy when the plugin updates. -->
 
 ---
 id: anti-patterns
@@ -17,7 +17,7 @@ related_docs:
   - backend-03-repositories
   - frontend-03-services
 enforcement: critical
-last_updated: "2026-10-18"
+last_updated: "2026-11-22"
 ---
 
 # Anti-Patterns (DON'T DO THIS)
@@ -57,7 +57,7 @@ Read this file when:
 
 | Code Pattern | Anti-Pattern |
 |--------------|--------------|
-| `result.records[0]` | Returning raw Neo4j records |
+| `result.records[0]` | Returning raw Neo4j records. Rows with no node (counts, sums, distinct values, buckets) use `readScalars()`: [backend/03-repositories.md](backend/03-repositories.md) § "Scalar rows: `readScalars()`"; a write that needs only a scalar back uses `writeScalars()`: § "Scalar write results: `writeScalars()`" (only exception for `.records`: § "Exception: cross-tenant administrative read repository"; the other file-level exception, § "Exception: catalogue-driven multi-entity read repository", reads through `readScalars()` and never touches `.records`) |
 | `WHERE company.id = $companyId` (manual) | Manual company filtering |
 | `SKIP ${offset} LIMIT ${limit}` | Manual pagination |
 | `{ data: { type: ..., attributes: ... } }` (manual) | Manual JSON:API construction |
@@ -121,9 +121,11 @@ Read this file when:
 
 | Anti-Pattern | Why It's Wrong | Correct Approach |
 |--------------|---------------|------------------|
-| Returning raw Neo4j records | No type safety, breaks serialization | Use `readOne`/`readMany` with serialiser |
+| Returning raw Neo4j records | No type safety, breaks serialization | Use `readOne`/`readMany` with serialiser. For rows with no node (counts, sums, distinct values, buckets) use `readScalars()`, see [backend/03-repositories.md](backend/03-repositories.md) § "Scalar rows: `readScalars()`". There are two allowed file-level read exceptions, both in [backend/03-repositories.md](backend/03-repositories.md): § "Exception: cross-tenant administrative read repository" (the only one that maps `.records` by hand) and § "Exception: catalogue-driven multi-entity read repository" (rows through `readScalars()` only). The third file-level exception, § "Exception: catalogue-driven multi-entity write repository", covers writes and never reads `.records`; sibling code doing the same is not precedent |
 | Manual company filtering | Security risk, inconsistent | Use `buildDefaultMatch()` |
 | Manual pagination | Inconsistent, error-prone | Use `{CURSOR}` placeholder |
+| Request text in `ORDER BY` (`ORDER BY n.${params.orderBy}`) | Cypher injection; unvalidated fields | `parseSort()` in the service, `buildListOrderByClause()` in the repository — see [backend/03-repositories.md](backend/03-repositories.md) § "List Order" |
+| `ORDER BY` above a later filtering `MATCH` | Neo4j drops the order; pages come out unordered | Put the clause after the last MATCH/WHERE, right before `{CURSOR}` |
 | Manual JSON:API construction | Breaks spec compliance | Use `JsonApiService.buildSingle/buildList` |
 | Not extending AbstractRepository | Loses company filtering, typed mapping | Always extend `AbstractRepository` |
 | Not extending AbstractService | Loses DTO handling, JSON:API building | Always extend `AbstractService` |

@@ -3,8 +3,9 @@ title: Testing the API
 section: 03-backend
 ---
 
-The API is configured for Vitest with SWC handling the TypeScript transform, and
-ships **zero specs**. This page documents the configuration you will be writing
+The API is configured for Vitest 5 with SWC handling the TypeScript transform,
+and ships **no spec for application code**: its one spec covers the slow-test
+reporter. This page documents the configuration you will be writing
 against, the one transform setting that must not change, the conventions the
 generator already follows, and the failure mode that makes running the suite —
 rather than trusting `tsc` — the only real verification.
@@ -56,19 +57,48 @@ transform back to SWC and makes `decoratorMetadata` mean anything.
 
 The same block is repeated verbatim in `apps/api/vitest.e2e.config.ts`.
 
-### The `test` block
+### Two projects: `fast` and `isolated`
+
+The suite runs as two Vitest projects that share one settings block
+(`sharedTest`):
+
+- **`fast`** — `isolate: false`. Each worker imports the NestJS DI graph once and
+  reuses it across files, instead of paying a cold import per file. It collects
+  `src/**/*.spec.ts` and `scripts/**/*.spec.ts`, minus the isolated list.
+- **`isolated`** — `isolate: true`, a fresh module registry per file. With a
+  shared registry, a spec that calls `vi.mock()` replaces that module for every
+  other file in the worker, and a later file importing the real module silently
+  gets the mock. So every spec whose source contains `vi.mock(`, `vi.doMock(`,
+  `vi.stubGlobal(`, `vi.resetModules(` or `modelRegistry.register(` runs here.
+
+The isolated list is computed when the config loads, by
+`isolatedSpecs()` in `apps/api/vitest.isolation.ts`, which scans the include
+roots (`src`, `scripts`) for that pattern. Nobody keeps it by hand, and the file
+is byte-identical in every app. The `vi.mock` in `vitest.setup.ts` runs for
+every file alike, so it does not count.
+
+Only `*.spec.ts` runs. A file named `*.test.ts` is never collected.
+
+### The shared settings
 
 | Setting | Value | Effect |
 |---|---|---|
-| `globals` | `true` | `describe`, `it`, `expect` and `vi` without an import. |
+| `globals` | `true` | `describe`, `it`, `expect` without an import. `vi` still has to be imported from `vitest`. |
 | `environment` | `"node"` | No DOM. The web app uses `jsdom`; the API must not. |
 | `setupFiles` | `["./vitest.setup.ts"]` | See below. |
-| `include` | `["src/**/*.{test,spec}.ts"]` | **Both** suffixes run, co-located anywhere under `src`. Note this differs from the web app, which is stricter. |
-| `passWithNoTests` | `true` | An empty run exits 0. This is what makes `pnpm test` green today. |
+| `testTimeout` | `30000` | 30 s per test. Generous because some specs boot a Nest testing module. |
+| `pool` | `"forks"` | Each worker is a child process. |
 | `silent` | `true` | Suppresses test-level console output. |
 | `onConsoleLog` | `() => false` | Drops every `console.*` call from the output entirely. Combined with `silent`, a debugging `console.log` inside a spec prints nothing — remove the two lines temporarily when you need one. |
-| `reporters` | `["default"]` | Standard output. |
-| `testTimeout` | `30000` | 30 s per test. Generous because some specs boot a Nest testing module. |
+| `restoreMocks`, `unstubEnvs`, `unstubGlobals` | `true` | Spies, `vi.stubEnv` and `vi.stubGlobal` are undone after every test, so nothing bleeds across files in a shared worker. Change a global with `vi.stubGlobal` / `vi.stubEnv`, never by assignment. |
+| `mockReset` | `true` | Also clears unconsumed `mockResolvedValueOnce` queues and implementations before every test. Set mocks per test, not once in `beforeAll`. |
+| `sequence.shuffle` | `true` | File and test order are random on every run, so a cross-file leak fails loudly instead of hiding behind a lucky order. Reproduce a failure with `--sequence.seed=<n>`, the seed Vitest prints. |
+
+`reporters` is `["default", "./vitest.slow-tests.reporter.ts"]`: the default
+output, then a list of every test slower than one second (`VITEST_SLOW_TEST_MS`
+changes the threshold), slowest first. The reporter never changes the exit code.
+Its spec is `apps/api/scripts/__tests__/vitest-slow-tests.reporter.spec.ts`, and
+the file is byte-identical in every workspace that runs Vitest.
 
 ### Coverage
 
@@ -77,7 +107,7 @@ coverage: {
   provider: "v8",
   reporter: ["text", "json", "html"],
   include: ["src/**/*.ts"],
-  exclude: ["src/**/*.{test,spec}.ts", "src/**/*.d.ts", "src/**/index.ts", "src/main.ts"],
+  exclude: ["src/**/*.spec.ts", "src/**/*.d.ts", "src/**/index.ts", "src/main.ts"],
 }
 ```
 
@@ -100,17 +130,18 @@ imports do not resolve under Vitest. Anything you add that imports through
 
 ## `apps/api/vitest.e2e.config.ts`
 
-Identical to the unit config except:
+A single project (no `fast` / `isolated` split) with the same SWC plugin, and:
 
 | Setting | Unit | E2E |
 |---|---|---|
-| `include` | `src/**/*.{test,spec}.ts` | `test/**/*.e2e-spec.ts` |
+| `include` | `src/**/*.spec.ts`, `scripts/**/*.spec.ts` | `test/**/*.e2e-spec.ts` |
 | `testTimeout` | 30 000 ms | 60 000 ms |
 | `coverage` | configured | absent |
 
 **The api's `test` directory does not exist.** The config points at a directory
-the template does not ship, and `passWithNoTests: true` is what keeps
-`pnpm --filter {{name}}-api test:e2e` green. Creating that directory under
+the template does not ship, and no config lets an empty run pass, so
+`pnpm --filter {{name}}-api test:e2e` fails with "No test files found" until
+there is something to run. Creating that directory under
 `apps/api` and adding an `.e2e-spec.ts` file is all it takes to start using it; the
 api `devDependencies` already carry `supertest` and `testcontainers`.
 
@@ -160,10 +191,11 @@ do:
 
 | Rule | Detail |
 |---|---|
-| **Co-located** | The spec sits beside the file it tests, not in a mirror tree. The generator writes `services/<name>.service.spec.ts` next to `services/<name>.service.ts`. The package uses both that form and a `__tests__/` subdirectory beside the source; either is picked up by the include glob. |
+| **Co-located** | The spec sits beside the file it tests, not in a mirror tree. The generator writes `services/<name>.service.spec.ts` next to `services/<name>.service.ts`. The package uses both that form and a `__tests__/` subdirectory beside the source; either is picked up by the include glob. Specs for scripts go under `apps/api/scripts/`. |
 | **One per layer** | Service, repository, controller and DTO each get their own spec. A service spec mocks the repository; a controller spec mocks the service. Layers are never tested together in a unit spec. |
 | **Named after the file under test** | `role.service.ts` → `role.service.spec.ts`. The name is how a reader finds it and how the include glob catches it. |
-| **`.spec.ts`, not `.test.ts`** | Both suffixes run in the API's config, but only `spec` is used anywhere in this codebase. Stay consistent — the web app's tooling is not as forgiving. |
+| **`.spec.ts`, never `.test.ts`** | Only `*.spec.*` is collected, here and in every other workspace. A `*.test.ts` file is silently never executed. |
+| **No global left changed** | Use `vi.stubGlobal` / `vi.stubEnv`, which the config undoes after every test, rather than assigning `global.fetch` or `process.env.X`. Use fake timers rather than real waits. |
 
 `pnpm generate-module` already generates four of them per module:
 `services/<name>.service.spec.ts`, `repositories/<name>.repository.spec.ts`,
@@ -211,12 +243,12 @@ only on call counts, so a changed signature fails loudly.
 
 | Command | Runs |
 |---|---|
-| `pnpm test` | Every workspace's `test` task through Turborepo, after `^build`. |
+| `pnpm test` | Every workspace's `test` task through Turborepo, after `^build`, one workspace at a time (`turbo run test --concurrency=1`): each suite still parallelises internally, and running several at once oversubscribes the CPU until wall-clock timeouts fire. |
 | `pnpm --filter {{name}}-api test` | `vitest run` in `apps/api`. |
 | `pnpm --filter {{name}}-api test:watch` | `vitest` in watch mode. |
 | `pnpm --filter {{name}}-api test:cov` | `vitest run --coverage`, writing a `coverage/` directory under `apps/api`. |
 | `pnpm --filter {{name}}-api test:debug` | `vitest --inspect-brk` for a debugger. |
-| `pnpm --filter {{name}}-api test:e2e` | `vitest run --config ./vitest.e2e.config.ts`. |
+| `pnpm --filter {{name}}-api test:e2e` | `vitest run --config ./vitest.e2e.config.ts`. Fails until `apps/api/test/*.e2e-spec.ts` exists. |
 | `pnpm test:e2e` | The Playwright stack script, not this config. |
 
 The Turborepo `test` task caches on `NODE_ENV` and depends on `^build`, so a
@@ -225,13 +257,13 @@ package change rebuilds before the suite runs. `test:watch` is marked
 
 ## What the suite currently proves
 
-Nothing.
+Nothing about the application.
 
-`apps/api/src` contains **zero** spec files, and the api has no `test` directory
-for the e2e config to find. Both configs set `passWithNoTests: true`, so
-`pnpm --filter {{name}}-api test` and `pnpm --filter {{name}}-api test:e2e` both
-exit 0 having executed no assertion. `pnpm test` at the root is green for the
-same reason across every workspace.
+`apps/api/src` contains **zero** spec files. The only spec,
+`apps/api/scripts/__tests__/vitest-slow-tests.reporter.spec.ts`, tests the
+slow-test reporter, and the api has no `test` directory for the e2e config to
+find. `pnpm --filter {{name}}-api test` passes on that one spec;
+`pnpm --filter {{name}}-api test:e2e` fails with "No test files found".
 
 Treat a green suite on a fresh app as a statement about the configuration, not
 about the code. The first spec you write is the first evidence the API has.
@@ -251,7 +283,9 @@ jsdom and React Testing Library setup, see
 
 | File | Why |
 |---|---|
-| `apps/api/vitest.config.ts` | The whole unit configuration, including the `oxc: false` comment. |
+| `apps/api/vitest.config.ts` | The whole unit configuration: the `fast` and `isolated` projects, the shared settings and the `oxc: false` comment. |
+| `apps/api/vitest.isolation.ts` | The isolation rule and the scan that computes the `isolated` list. |
+| `apps/api/vitest.slow-tests.reporter.ts` | The slow-test reporter and its threshold. |
 | `apps/api/vitest.e2e.config.ts` | The e2e variant and the directory it expects. |
 | `apps/api/vitest.setup.ts` | `reflect-metadata` and the silent `Logger` mock. |
 | `apps/api/package.json` | Every `test*` script and the `supertest`/`testcontainers` dev dependencies. |
@@ -264,19 +298,12 @@ jsdom and React Testing Library setup, see
 
 ## Gaps and drift
 
-- The template ships no API spec at all, and `passWithNoTests: true` on both
-  configs means neither suite can fail. A green run proves the configuration
-  loads, nothing more.
+- The template ships no spec for API code; the unit suite's one spec covers the
+  slow-test reporter. A green run proves the configuration loads, nothing more.
 - `apps/api/vitest.e2e.config.ts` targets an `.e2e-spec.ts` glob under a `test`
-  directory that the api does not have.
+  directory that the api does not have, so `test:e2e` fails until one exists.
 - `silent: true` together with `onConsoleLog: () => false` removes all console
   output from a run, including deliberate debugging output inside a spec.
-- The include glob accepts `*.test.ts` as well as `*.spec.ts`, and
-  `apps/web/vitest.config.ts` does the same, so the two apps agree. The two
-  framework packages do not: their globs are `*.spec.ts` only, so a `*.test.ts`
-  file added inside a package is silently never executed. The packages'
-  convention is `spec`; the apps do not enforce it, and the web app's own
-  shipped specs are all `*.test.ts(x)`.
 - Not examined: the package's own Vitest configuration; the Playwright
   configuration, fixtures and reporters under `apps/web/tests/`; the e2e stack
   script and its ports; how `testcontainers` would be wired for an API e2e

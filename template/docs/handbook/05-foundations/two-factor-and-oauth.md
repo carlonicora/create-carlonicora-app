@@ -398,9 +398,9 @@ verification path, the bcrypt backup-code comparison, the attempt caps and
 `PendingAuthGuard`'s type check are all untested in the package.
 
 {{display}} adds one unit spec:
-`apps/web/src/app/__tests__/oauth-authorize.test.tsx` checks that a signed-out
+`apps/web/src/app/__tests__/oauth-authorize.spec.tsx` checks that a signed-out
 visit to `/oauth/authorize` is sent to login with every query parameter in the
-callback URL. `apps/api` ships no spec, the other `apps/web` unit specs touch
+callback URL. `apps/api` ships no spec for it, the other `apps/web` unit specs touch
 OAuth only to check that the proxy lets `/oauth` paths through, and of the
 Playwright specs under `apps/web/tests/` — `login.spec.ts`,
 `auth-guards.spec.ts`, `auth-api-contract.spec.ts`,

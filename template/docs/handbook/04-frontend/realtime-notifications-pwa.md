@@ -90,10 +90,9 @@ does this, in order:
 2. **Per-user session dedup** — a `sessionStorage` key `push_registered_<userId>` holds a
    hash of the last registered subscription. The API call is skipped when the hash has not
    changed.
-3. **Worker registration.** In production it registers the app's public worker URL; in
-   development it registers `apps/web/public/sw-dev.js` directly. The dev worker is
-   push-only precisely so it cannot cache a stale Turbopack chunk. Both live at scope `/`,
-   so the subscription is identical either way.
+3. **Worker registration.** It registers `/sw.js` (`apps/web/public/sw.js`) with
+   `updateViaCache: "none"`, in every environment — the same URL and options the app's
+   `PWAProvider` uses, so the two registrations are one.
 4. **Permission.** Reads `Notification.permission` and calls `requestPermission()` only
    when it is `"default"`. A denial returns quietly — it is a user decision, not an error.
 5. **VAPID key.** `ENV.VAPID_PUBLIC_KEY` (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`), trimmed,
@@ -108,106 +107,88 @@ never subscribed.
 
 ## The service worker
 
-### `apps/web/src/app/sw.ts`
+The worker is three static files in `apps/web/public`, served as they are — no build
+step, no rewrite:
 
-Built by Serwist through `apps/web/src/app/serwist/[path]/route.ts`, which also precaches
-`/offline` with the **root** `package.json` version as its revision (`apps/web/package.json`
-is pinned at 1.0.0 forever, so using it would freeze the cached HTML across deploys).
-
-Construction options: `skipWaiting: false` (the user decides when to reload, via the
-update toast), `clientsClaim: true`, `navigationPreload: true`.
-
-The runtime cache is a **default-deny allowlist**, deliberately not Serwist's
-`defaultCache` — which NetworkFirst-caches same-origin JSON behind a same-origin
-catch-all, making "no auth-scoped bytes on disk" unprovable. Five rules, in order:
-
-| Matcher | Handler |
+| File | What it is |
 |---|---|
-| `request.mode === "navigate"`, or an `RSC: 1` header, or a `/api/` path, or any cross-origin URL | `NetworkOnly` |
-| `/_next/static/….(js\|css)` | `CacheFirst`, cache `next-static-assets`, 64 entries, 30 days from last use |
-| `/_next/static/….(eot\|otf\|ttc\|ttf\|woff\|woff2)` | `CacheFirst`, cache `static-font-assets`, 16 entries, 365 days |
-| Same-origin images under `/icons/` or `/_next/static/`, or in the explicit allowlist | `CacheFirst`, cache `static-image-assets`, 64 entries, 30 days |
-| Everything else | `NetworkOnly` |
+| `apps/web/public/sw.js` | The library's standard worker (`@carlonicora/nextjs-jsonapi/pwa/sw.js`), copied byte for byte. Never edit it here: change the library, release it, copy it again |
+| `apps/web/public/sw-config.js` | The per-app values the worker loads with `importScripts`: `appId`, `offlineRevision`, `notificationIcon`, and the two commented-out offline-mode keys |
+| `apps/web/public/offline.html` | The self-contained offline page: inline styles and icons, no build assets, filled by hand from the library's `pwa/offline.template.html` |
 
-The image rule's pathname allowlist is the load-bearing part. Matching on extension alone
-would cache any same-origin URL ending in `.png` — safe only by accident, and unsafe the
-moment a route is added that serves a user document as an image. `IMAGE_ALLOWLIST` is a
-`Set` of three files in `apps/web/public`; brand assets go there, not into a looser
-matcher. `apps/web/public/splash` is deliberately **absent**: iOS reads the launch images
-from the startup-image tags at install time and keeps its own copy.
+`apps/web/src/__tests__/service-worker-files.spec.ts` guards the set: `sw.js` must match
+the library's bytes, `offlineRevision` must be the first 8 hex characters of
+`offline.html`'s sha256, and the notification icon must exist.
 
-`fallbacks.entries` declares `/offline` as the document fallback, which is what turns a
-failed navigation into the offline page rather than a browser error.
+### What the worker does
 
-The worker also carries the push handlers: `push` (shows a notification with the 192px
-icon and the payload URL as `data`), `notificationclick` (focuses a matching window or
-opens one), and `pushsubscriptionchange` (re-subscribes with the old application server
-key and posts `PUSH_RESUBSCRIBED` to any open client — without it, rotated endpoints die
-silently and the API just collects 410s). There is no `SKIP_WAITING` listener, because
-`skipWaiting: false` makes Serwist register an identical one itself.
+- **Install** caches `/offline.html` in `<appId>-offline-<offlineRevision>`. A failed fetch
+  fails the install, so the previous worker stays in charge. There is no automatic
+  `skipWaiting`: the new worker waits until the user accepts the update toast, which
+  posts `SKIP_WAITING`.
+- **Activate** deletes every other cache, enables navigation preload and claims the open
+  clients.
+- **Fetch** intercepts **navigations only**. A navigation goes to the network (or its
+  preload); when that fails it is answered from the cached `offline.html`, and when that
+  is missing too, from an inline fallback page — never a bare network error. Every other
+  request goes straight to the network without `respondWith`, so nothing auth-scoped is
+  ever written to a cache.
+- **Push** carries three handlers: `push` (shows a notification with
+  `notificationIcon` and the payload URL as `data`), `notificationclick` (focuses a
+  matching window or opens one), and `pushsubscriptionchange` (re-subscribes with the old
+  application server key and posts `PUSH_RESUBSCRIBED` to one open client — without it,
+  rotated endpoints die silently and the API just collects 410s).
 
-### `apps/web/public/sw-dev.js`
+Development and production run the same worker. Because it never caches a build chunk
+unless offline mode is on, there is no separate dev worker and no dev teardown.
 
-A development-only, **push-only** worker, 73 lines, served statically from the app's
-public directory. It
-has no `fetch` handler and no `clientsClaim`, so it never intercepts a navigation, never
-caches a chunk, and never becomes `navigator.serviceWorker.controller`.
+### Offline mode (opt-in, off by default)
 
-It exists because the two requirements conflict: Web Push needs an active registration,
-but the real worker CacheFirst-caches `/_next/static/*.js`, and Turbopack rebuilds that
-graph on every hot-reload pass — so the worker serves a stale sibling chunk and Turbopack
-throws "module factory is not available" during module evaluation, before React renders.
-A worker with no fetch handler cannot do that. Its three push handlers must be kept in
-sync with `apps/web/src/app/sw.ts`.
+`apps/web/src/features/offline-mode` is the app side of the library's offline layer
+(`@carlonicora/nextjs-jsonapi/offline`). It ships inert: `buildOfflineModeConfig()` in
+`apps/web/src/features/offline-mode/offlineModeConfig.ts` returns `null`, so
+`OfflineModeRuntime` (mounted by `AppShell`) renders nothing and the worker precaches no
+shell. The file's header lists what an app must supply to turn it on — the root module and
+its sync endpoint, the record types, the custom routes, the screens in
+`apps/web/src/features/offline-mode/offlineModeScreens.ts` — and the switch in
+`apps/web/public/sw-config.js`: uncommenting `offlineShell` (and `offlineImageHosts` when
+records carry API images).
 
-### The route and the rewrites
+Once `offlineShell` is set, the worker additionally:
 
-`apps/web/next.config.js` passes `beforeFiles` rewrites to `createNextConfig` — before the
-filesystem, so the dev destination resolves to the static file rather than 404ing:
+- reads `apps/web/src/app/offline-manifest.json/route.ts` at install (`{ buildId, assets }`:
+  the build's static files, the SQLite files, the manifest and icons) and precaches every
+  asset plus the offline shell page in `<appId>-shell-<buildId>`;
+- answers a failed navigation with the shell page of its locale before falling back to
+  `offline.html`;
+- serves `/_next/static/` cache-first from the shell cache (network first under `next
+  dev`), and re-reads the manifest after online navigations so a deploy refreshes the
+  shell without a new worker.
 
-| Environment | Rewrite |
-|---|---|
-| Development | the public worker URL → the dev worker in `public/` |
-| Production | the public worker URL and its source map → the Serwist route |
-
-The public URL never changes, which is what lets existing push subscriptions (keyed to
-the `/` scope) survive the switch. `serwist: true` makes the package's `createNextConfig`
-add `serverExternalPackages: ["esbuild", "esbuild-wasm"]` itself rather than requiring
-`@serwist/turbopack`'s wrapper: that package is a devDependency, `apps/web/next.config.js`
-is loaded at runtime by `next start`, and the production image installs with `--prod`.
-
-### The development teardown
-
-`apps/web/src/instrumentation-client.ts` runs before any other client code. Outside
-production it enumerates every service-worker registration, unregisters everything whose
-script URL does not end in the dev worker's filename, deletes every cache, and — if a
-worker was controlling *this* load — reloads once onto a clean, worker-free load, guarded
-by a `sessionStorage` flag so it cannot loop.
-
-This lives outside React on purpose: the failure it cleans up is a crash during **module**
-evaluation, so no React-level effect would ever run to fix it. The dev worker itself is
-kept, because tearing it down on every load would drop the push subscription and churn new
-rows in the database.
+`apps/web/scripts/copy-offline-sqlite.mjs` runs before every `dev` and `build` and copies
+the library's SQLite files into the gitignored `offline-sqlite` folder of the app's public directory, which the
+device worker loads at run time.
 
 ## Install, update and offline UI
 
-`apps/web/src/hooks/usePWA.ts` owns the browser-facing PWA state: `isInstalled`,
-`isStandalone`, `isOnline`, `isIOS`, `canInstall`, `showInstallPrompt`, `updateAvailable`,
-plus `install()`, `dismissInstallPrompt()` and `refreshApp()`.
+`apps/web/src/hooks/usePWA.ts` owns the browser-facing PWA state: `isIOS`,
+`isStandalone`, `isOnline`, `canInstall`, `showInstallPrompt`, `updateAvailable`, plus
+`install()`, `dismissInstallPrompt()` and `applyUpdate()`.
 
-- It registers the worker with a **relative** URL, because registration is same-origin
-  only and an absolute URL silently fails on every other origin (a preview domain, an IP,
-  localhost).
+- It does not register the worker; it only watches `navigator.serviceWorker.ready` for a
+  waiting update, and only in production.
 - `isOnline` starts `true` and changes only on the `online`/`offline` events.
   `navigator.onLine` can report `false` on a working dev connection.
-- `refreshApp()` adds a one-shot `controllerchange` listener **before** posting
+- `applyUpdate()` adds a one-shot `controllerchange` listener **before** posting
   `SKIP_WAITING`, so the reload happens after activation. Reloading immediately can beat
   activation and serve the old assets again, and the update toast comes straight back.
 - The install prompt is suppressed once dismissed, via a `localStorage` key.
 
-`apps/web/src/features/pwa/components/PWAProvider.tsx` renders `OfflineIndicator`,
-`InstallPrompt` and `UpdateNotification` around the app, and is mounted by the root
-layout.
+`apps/web/src/features/pwa/components/PWAProvider.tsx` is mounted by the root layout. It
+registers `/sw.js` for every visitor with a **relative** URL (registration is same-origin
+only, so an absolute URL silently fails on a preview domain, an IP or localhost), shows
+the update and offline/online states as sonner toasts with stable ids, and renders
+`InstallPrompt`.
 
 ## Manifest, icons and splash images
 
@@ -221,51 +202,49 @@ five `apple-splash-*` startup images with device-specific media queries.
 (`apps/web/public` holds the placeholder). It needs Pillow, detects a primary colour from
 the source by ignoring near-white and transparent pixels, produces a white-on-brand
 variant for the splash screens, and writes the icons, the favicon and the splash images.
-Replacing the brand means replacing the source image and re-running it — and adding the
-new filenames to `IMAGE_ALLOWLIST` in `apps/web/src/app/sw.ts` if they are to be cached.
+Replacing the brand means replacing the source image and re-running it.
 
 ## The offline route
 
-`apps/web/src/app/[locale]/offline/page.tsx` is a client page with a heading, a
-description and a retry button that calls `window.location.reload()`. It reads the
-`offline` message namespace.
+`apps/web/src/app/[locale]/offline/page.tsx` is the offline shell. It renders
+`OfflineModeShell`, which builds the session from the browser (no token, no API call) and,
+while offline mode is not configured, shows the "You are offline" page. With offline mode
+on, the worker caches this page and serves it for a failed navigation, and it draws that
+path's screen from the device copy. While offline mode is off, a failed navigation gets
+`apps/web/public/offline.html` instead.
 
 It sits directly under `[locale]`, outside every route group, and
 `apps/web/src/proxy.ts` lists `/offline` in `PUBLIC_PATHS`. The exemption is not
 cosmetic: the proxy's matcher skips any path containing a dot, `/offline` has none, and an
-auth-gated `/offline` would precache a redirect to `/login` — so the fallback would never
-render for the signed-out or expired session that needs it most.
+auth-gated `/offline` would make the worker cache a redirect to `/login` — so the shell
+would never render for the signed-out or expired session that needs it most.
 
 ## Where to look
 
 | File | Why |
 |---|---|
-| `apps/web/src/app/sw.ts` | The default-deny cache, the image allowlist, the fallback, the push handlers |
-| `apps/web/public/sw-dev.js` | Why development gets a push-only worker |
-| `apps/web/src/app/serwist/[path]/route.ts` | The build, and the precache revision choice |
-| `apps/web/next.config.js` | The two rewrites, and `serwist: true` |
-| `apps/web/src/instrumentation-client.ts` | The development worker teardown |
-| `apps/web/src/hooks/usePWA.ts` | Registration, update detection and the install prompt |
-| `apps/web/src/features/pwa/components/PWAProvider.tsx` | Where the three PWA surfaces mount |
+| `apps/web/public/sw.js` | The library worker: the offline fallback, offline mode, the push handlers |
+| `apps/web/public/sw-config.js` | The per-app worker values, and the offline-mode switch |
+| `apps/web/public/offline.html` | The fallback page and how to change it |
+| `apps/web/src/__tests__/service-worker-files.spec.ts` | The guards on the three worker files |
+| `apps/web/src/features/offline-mode/offlineModeConfig.ts` | What turning offline mode on takes |
+| `apps/web/src/hooks/usePWA.ts` | Update detection, online state and the install prompt |
+| `apps/web/src/features/pwa/components/PWAProvider.tsx` | Registration, the update and offline toasts, the install prompt |
 | `apps/web/public/manifest.json` | The installable-app declaration |
 | `apps/web/scripts/generate-icons.py` | Regenerating every icon and splash image |
 | `apps/web/src/features/common/components/details/LayoutDetails.tsx` | The single call site of `useNotificationSync` |
 
 ## Gaps and drift
 
-- `apps/web/src/hooks/usePWA.ts` and the package's `usePushNotifications` both register a
-  worker, at the same scope, on every authenticated page. They pick their script URL by
-  different rules — the app hook always registers the rewritten public URL and lets the
-  rewrite choose, the package hook branches on `ENV.IS_PRODUCTION` itself.
-- The push handlers are duplicated verbatim between `apps/web/src/app/sw.ts` and
-  `apps/web/public/sw-dev.js`, with a comment asking that they be kept in sync. Nothing
-  enforces it.
+- `PWAProvider` and the package's `usePushNotifications` both register the worker. They
+  must keep the same URL and options (`/sw.js`, `updateViaCache: "none"`), or the two
+  would replace each other's registration on every mount.
+- `offlineRevision` in `apps/web/public/sw-config.js` must be updated by hand after any
+  edit to `apps/web/public/offline.html`; the guard spec catches a mismatch, nothing
+  updates it.
 - The socket's default context is published whenever no token is present, so
   `useSocketContext()` never throws in a signed-out tree and a missing socket is
   indistinguishable from a disconnected one.
-- `apps/web/src/app/sw.ts` notes that relaxing any cache rule makes a `caches.delete()`
-  sweep on logout mandatory. No such sweep exists today, because nothing auth-scoped is
-  cached.
 - I did not examine the package's `NotificationModal`, `NotificationsList` or
   `PushService` internals, the API side of push delivery, or the behaviour of the worker
   under an actual deploy.

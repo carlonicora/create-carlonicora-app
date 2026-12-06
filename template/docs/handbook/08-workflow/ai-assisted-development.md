@@ -53,7 +53,7 @@ holds the per-layer rules.
 
 That plugin is installed globally, outside this repository — so the handbook
 ships a **verbatim copy of the same rulebook** at
-`docs/handbook/02-framework/rulebook/`, twenty-one files reproduced byte for byte:
+`docs/handbook/02-framework/rulebook/`, twenty-three files reproduced byte for byte:
 
 | Group | Pages |
 |---|---|

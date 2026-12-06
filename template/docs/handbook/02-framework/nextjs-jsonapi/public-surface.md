@@ -59,7 +59,7 @@ into the client bundles that reach the shared request code.
 
 `./next-config` is loaded by `next.config.js` through `require` at runtime under
 `next start`, in an image installed with `--prod`. It therefore imports nothing but
-Node built-ins: never next-intl, `@next/mdx`, serwist or any devDependency.
+Node built-ins: never next-intl, `@next/mdx` or any devDependency.
 
 ### The `/core` rule
 

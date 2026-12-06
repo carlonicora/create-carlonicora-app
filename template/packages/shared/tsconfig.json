@@ -6,7 +6,10 @@
     "composite": true,
     "types": [
       "node"
-    ]
+    ],
+    // tsup's `clean: true` wipes dist; point the composite build info there too,
+    // otherwise tsc thinks it is up to date and silently skips index.d.ts.
+    "tsBuildInfoFile": "./dist/tsconfig.tsbuildinfo"
   },
   "include": [
     "src/**/*",

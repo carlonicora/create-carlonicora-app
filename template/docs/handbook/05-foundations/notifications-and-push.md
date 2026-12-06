@@ -140,13 +140,11 @@ clears the socket buffer. {{display}} calls it once, in
 
 `PushNotificationProvider` is a one-line wrapper over `usePushNotifications`
 (`packages/nextjs-jsonapi/src/hooks/usePushNotifications.ts`). The hook
-registers a **different** service worker per environment, both at scope `/`, so
-the subscription is identical either way:
-
-| Environment | Worker registered | Source |
-|---|---|---|
-| Production (`NODE_ENV === "production"`) | `/sw.js` | `apps/web/src/app/sw.ts`, compiled by Serwist through `apps/web/src/app/serwist/[path]/route.ts` and published at `/sw.js` by a `beforeFiles` rewrite in `apps/web/next.config.js` |
-| Anything else | `/sw-dev.js` | `apps/web/public/sw-dev.js` — push only, no `fetch` handler, so it cannot cache stale dev chunks |
+registers `/sw.js` at scope `/` with `updateViaCache: "none"`, in every
+environment. That file is `apps/web/public/sw.js`, the library's standard
+service worker copied verbatim (its per-app values come from
+`apps/web/public/sw-config.js`); `PWAProvider` registers the same URL with the
+same options, so the two registrations are one.
 
 The hook then requests `Notification.permission` only when it is still
 `default`, converts `NEXT_PUBLIC_VAPID_PUBLIC_KEY` from URL-safe base64,
@@ -305,8 +303,8 @@ derivation. All are browser behaviour that only a real run exercises.
   `sendNotification`. Both producers are the application's to write.
 - Not examined: the socket handshake and room membership in
   `packages/nestjs-neo4jsonapi/src/core/websocket/gateways/event.gateway.ts`,
-  the Serwist configuration in `apps/web/src/app/sw.ts` beyond which worker is
-  registered, and the toast rendering in
+  the offline and caching behaviour of `apps/web/public/sw.js` beyond its push
+  handlers, and the toast rendering in
   `packages/nextjs-jsonapi/src/features/notification/components/notifications/Notification.tsx`.
   The queue and email half of alerting is covered by
   `docs/handbook/01-architecture/notifications-and-email.md`, and the PWA detail

@@ -26,7 +26,7 @@ export const getFeatureSidebarItems = (): FeatureSidebarItem[] => [];
  * Extension point: a scaffolded app adds ITS OWN navigation items here.
  *
  * Deliberately empty. Administration links (companies, users, token-usage,
- * ai-connections, products) are owned by CommonSidebar's administration group,
+ * ai-connections, email-blasts, referrals, skills, products) are owned by CommonSidebar's administration group,
  * which gates them on RoleId.Administrator. Pushing an admin link here as well
  * renders it twice and duplicates its testId, which breaks strict-mode locators.
  */

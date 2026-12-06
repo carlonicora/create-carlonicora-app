@@ -1,4 +1,4 @@
 {
-  "@carlonicora/nestjs-neo4jsonapi": "6.6.1",
-  "@carlonicora/nextjs-jsonapi": "5.3.0"
+  "@carlonicora/nestjs-neo4jsonapi": "8.47.0",
+  "@carlonicora/nextjs-jsonapi": "6.53.1"
 }

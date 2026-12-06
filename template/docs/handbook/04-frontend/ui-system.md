@@ -215,8 +215,10 @@ Three components carry the roles, and they are the whole system:
 | `MicroLabel` | `h4` by default, or `h3`/`span` via `as` | `text-muted-foreground text-xs font-semibold tracking-wider uppercase` |
 | `DetailField` | A label/value pair, stacked or `horizontal` | `text-xs` label, `text-sm` value |
 
-The root sets `font-size: 14px` on `:root` in `apps/web/src/app/globals.css`, so every
-Tailwind size step is scaled from 14px rather than 16px.
+Nothing sets `font-size` on `:root`, so every Tailwind size step scales from the browser
+default (16px). The user's text-size control (`FontSizeStepper` in the user menu, 12–20px)
+overrides it per device with an inline style on `<html>`; `ROOT_FONT_SIZE_DEFAULT` in
+`apps/web/src/utils/rootFontSize.ts` must stay at 16.
 
 ## Navigation
 
@@ -338,9 +340,7 @@ The package's own file carries the exact CSS for both.
   package's, with a second `cn` and a second `Button`. Do not run it; add components to
   the package instead.
 - `apps/web/src/app/globals.css` contains a commented-out duplicate of its own
-  `@layer base` block, and the `@theme inline` block maps `--font-sans` and `--font-mono`
-  to `--font-geist-sans` / `--font-geist-mono`, which nothing defines — the root layout
-  loads Inter and sets `--font-sans` on the body instead.
+  `@layer base` block.
 - `tw-animate-css` is declared in both `dependencies` and `devDependencies` of
   `apps/web/package.json`, and `tailwindcss-animate` is declared alongside it though the
   stylesheet imports only `tw-animate-css`.

@@ -34,7 +34,7 @@ if (!ENV.APP_URL) {
 configureJsonApi({
   apiUrl: ENV.API_URL,
   appUrl: ENV.APP_URL,
-  trackablePages: [Modules.Notification, Modules.Company, Modules.User],
+  trackablePages: [Modules.Role, Modules.User],
   bootstrapper: bootstrap,
   stripePublishableKey: ENV.STRIPE_PUBLISHABLE_KEY,
 });
@@ -43,6 +43,7 @@ configureJsonApi({
 configureAuth({
   updateToken,
   removeToken,
+  renewPath: "/session-renew",
 });
 
 // Configure role IDs for role-based access control

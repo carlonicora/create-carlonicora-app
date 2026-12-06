@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { gzip } from "pako";
+import { SECURE_COOKIES } from "@/utils/cookieSecurity";
 
 export async function updateToken(params: {
   token?: string;
@@ -20,16 +21,14 @@ export async function updateToken(params: {
     };
   }[];
 }): Promise<void> {
-  const isProduction = process.env.NODE_ENV === "production";
-
   if (params.token)
     (await cookies()).set({
       name: "token",
       value: params.token,
       httpOnly: false,
       path: "/",
-      secure: isProduction,
-      expires: new Date(Date.now() + 1000 * 60 * 60 * 24),
+      secure: SECURE_COOKIES,
+      expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
     });
   if (params.refreshToken)
     (await cookies()).set({
@@ -37,7 +36,7 @@ export async function updateToken(params: {
       value: params.refreshToken,
       httpOnly: true,
       path: "/",
-      secure: isProduction,
+      secure: SECURE_COOKIES,
       expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
     });
 
@@ -47,7 +46,7 @@ export async function updateToken(params: {
       value: params.userId,
       httpOnly: true,
       path: "/",
-      secure: isProduction,
+      secure: SECURE_COOKIES,
       expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
     });
 
@@ -57,7 +56,7 @@ export async function updateToken(params: {
       value: params.companyId,
       httpOnly: true,
       path: "/",
-      secure: isProduction,
+      secure: SECURE_COOKIES,
       expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
     });
 
@@ -67,7 +66,7 @@ export async function updateToken(params: {
       value: JSON.stringify(params.roles),
       httpOnly: true,
       path: "/",
-      secure: isProduction,
+      secure: SECURE_COOKIES,
       expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
     });
 
@@ -77,7 +76,7 @@ export async function updateToken(params: {
       value: JSON.stringify(params.features),
       httpOnly: true,
       path: "/",
-      secure: isProduction,
+      secure: SECURE_COOKIES,
       expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
     });
 
@@ -89,7 +88,7 @@ export async function updateToken(params: {
       value: JSON.stringify(compressedValue),
       httpOnly: true,
       path: "/",
-      secure: isProduction,
+      secure: SECURE_COOKIES,
       expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
     });
   }

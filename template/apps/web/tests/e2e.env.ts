@@ -2,24 +2,26 @@ import path from "node:path";
 import dotenv from "dotenv";
 
 // The suite talks to the same Neo4j server the app does, so the connection
-// details come from the repo-root `.env` — the single place they are declared.
-// `.env.e2e` is layered on top for anything a developer overrode locally;
+// details come from the repo-root `.env`, the single place they are declared.
 // dotenv never overwrites an already-set variable, and scripts/e2e.sh exports
-// the e2e values before Playwright starts, so the precedence is:
-//   runner-exported env  >  .env.e2e  >  .env  >  the defaults below.
+// each shard's values before its Playwright process starts, so the precedence is:
+//   runner-exported env  >  .env  >  the defaults below.
+// Every default matches shard 1 of scripts/e2e.sh, which is also the single
+// stack a scoped run (`./scripts/e2e.sh <spec>`) starts: ports E2E_PORT_BASE + 10
+// onwards, database E2E_DB_PREFIX.
 const repoRoot = path.resolve(__dirname, "..", "..", "..");
-dotenv.config({ path: path.join(repoRoot, ".env.e2e") });
 dotenv.config({ path: path.join(repoRoot, ".env") });
 
-const apiPort = Number(process.env.E2E_API_PORT ?? 4080);
-const webPort = Number(process.env.E2E_WEB_PORT ?? 4081);
+const shardOneBase = Number(process.env.E2E_PORT_BASE || 4800) + 10;
+const apiPort = Number(process.env.E2E_API_PORT || shardOneBase);
+const webPort = Number(process.env.E2E_WEB_PORT || shardOneBase + 1);
 const webHost = process.env.E2E_PUBLIC_HOSTNAME ?? process.env.PUBLIC_HOSTNAME ?? "{{name}}.test";
 const apiHost = `api.${webHost}`;
 
 export const E2E = {
   apiPort,
   webPort,
-  workerHealthPort: Number(process.env.E2E_WORKER_HEALTH_PORT ?? 4082),
+  workerHealthPort: Number(process.env.E2E_WORKER_HEALTH_PORT || shardOneBase + 2),
   apiBase: `http://${apiHost}:${apiPort}`,
   webBase: `http://${webHost}:${webPort}`,
   // The SAME web server, reached as the literal "localhost" — which Chromium
@@ -36,7 +38,7 @@ export const E2E = {
     user: process.env.NEO4J_USER ?? "neo4j",
     password: process.env.NEO4J_PASSWORD ?? "password",
     systemDb: "system",
-    testDb: process.env.E2E_NEO4J_DATABASE ?? "{{name}}test",
+    testDb: process.env.E2E_NEO4J_DATABASE || process.env.E2E_DB_PREFIX || "{{name}}test",
   },
   // The PLATFORM ADMINISTRATOR seeded by migration
   // apps/api/src/neo4j.migrations/20250901_004.ts. That migration MERGEs a
@@ -44,7 +46,7 @@ export const E2E = {
   // on a platform membership (no IN_COMPANY edge) via the library's
   // `grantPlatformRole`. The password below is the plaintext of the bcrypt hash
   // the migration stores; if that hash is ever regenerated, override both
-  // values from `.env.e2e` rather than editing this file.
+  // values from the root `.env` rather than editing this file.
   administrator: {
     id: "a63553fb-5d3c-11ee-9dc3-0242ac120003",
     email: process.env.E2E_ADMIN_EMAIL ?? "admin@{{name}}.com",

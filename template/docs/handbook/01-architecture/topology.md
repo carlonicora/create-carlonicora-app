@@ -198,15 +198,18 @@ a job onto its queue has already crossed boundary 1 or owns the Redis credential
 |---|---|---|
 | 4050 | API | `API_PORT` in `.env.example` |
 | 4051 | Web | `PORT` in `.env.example` |
-| 4080 | e2e API | `E2E_API_PORT` in `.env.e2e.example` |
-| 4081 | e2e Web | `E2E_WEB_PORT` in `.env.e2e.example` |
-| 4082 | e2e worker health | `E2E_WORKER_HEALTH_PORT` — reserved and freed, never listened on unless the app opts in |
-| 4084 | e2e dashboard | `E2E_DASH_PORT`, default in `scripts/e2e-dashboard.mjs` |
+| 4810, 4820, 4830 | e2e API, shard 1, 2, 3 | `E2E_PORT_BASE` (default 4800) + 10k, in the root `.env` |
+| 4811, 4821, 4831 | e2e Web, shard 1, 2, 3 | base + 10k + 1 |
+| 4812, 4822, 4832 | e2e worker health, shard 1, 2, 3 | base + 10k + 2 — reserved and freed, never listened on unless the app opts in |
+| 4894 | e2e dashboard | base + 94; `E2E_DASH_PORT` overrides it |
 
 The hostnames are `{{name}}.test` (web) and `api.{{name}}.test` (API), both
-expected in `/etc/hosts` pointing at `127.0.0.1`. The e2e stack reuses the same
-hostnames on its own ports, which is why it can run beside the dev stack: it
-differs in port, Neo4j database, Redis queue prefix and Next.js build directory.
+expected in `/etc/hosts` pointing at `127.0.0.1`. The e2e stacks reuse the same
+hostnames on their own ports, which is why they can run beside the dev stack and
+beside each other: each shard differs in port, Neo4j database, Redis queue
+prefix and Next.js build directory. 4800 is only the template's default: each
+app on one machine sets its own `E2E_PORT_BASE`, so two apps' e2e runs never
+share a port.
 
 ## Health and readiness
 
@@ -250,8 +253,8 @@ pass it.
 - The web service's healthcheck fetches `/` without a session, which the proxy
   rewrites to the static landing; it accepts any status below 500, so it would
   pass on a redirect as well.
-- The worker health port is reserved in `.env.e2e.example` and freed on teardown
-  by `scripts/e2e.sh`, but nothing listens on it, because `apps/api/src/main.ts`
-  never passes `worker.healthCheckPort`.
+- Each shard's worker health port (base + 10k + 2) is reserved and freed on
+  teardown by `scripts/e2e.sh`, but nothing listens on it, because
+  `apps/api/src/main.ts` never passes `worker.healthCheckPort`.
 - `LOKI_ENABLED` and `TEMPO_ENABLED` default to `true` in `.env.example` while
   the hosts they point at are not started by any compose file here.

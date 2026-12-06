@@ -3,6 +3,7 @@ import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "./i18n/routing";
 import { ENV } from "@/config/middleware-env";
+import { SECURE_COOKIES } from "@/utils/cookieSecurity";
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -15,6 +16,8 @@ export const PUBLIC_PATHS = [
   "/",
   "/home",
   // (auth)
+  // /account/keep: the "Keep my account" link in the deletion email works without a session.
+  "/account/keep",
   "/activation",
   "/auth",
   "/invitation",
@@ -28,10 +31,12 @@ export const PUBLIC_PATHS = [
   "/reset",
   // (public-help): deliberately unauthenticated
   "/help",
-  // Precached PWA fallback. MUST stay exempt: the service worker fetches it
-  // unauthenticated at install time, and an auth redirect would be cached in
-  // its place.
+  // The offline shell page (src/app/[locale]/offline). MUST stay exempt: it is
+  // public, and the service worker fetches it unauthenticated to cache it, so an
+  // auth redirect would be cached in its place.
   "/offline",
+  // Empty page the browser fetches in the background so the token cookie is renewed here (configureAuth renewPath).
+  "/session-renew",
 ] as const;
 
 /**
@@ -150,11 +155,13 @@ export default async function proxy(request: NextRequest) {
     response.cookies.set("token", newToken, {
       httpOnly: false,
       path: "/",
-      expires: new Date(Date.now() + 1000 * 60 * 60 * 24),
+      secure: SECURE_COOKIES,
+      expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
     });
     response.cookies.set("reloadData", "true", {
       httpOnly: false,
       path: "/",
+      secure: SECURE_COOKIES,
     });
   }
 

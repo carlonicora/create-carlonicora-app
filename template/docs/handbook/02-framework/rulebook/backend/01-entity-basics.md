@@ -3,7 +3,7 @@ title: Backend: Entity Basics
 section: 02-framework
 ---
 
-<!-- Copied verbatim from the nja plugin, skill nja-architecture, version 1.24.0, on 2026-10-22. Do not edit here; re-copy when the plugin updates. -->
+<!-- Copied verbatim from the nja plugin, skill nja-architecture, version 1.38.0, on 2026-12-06. Do not edit here; re-copy when the plugin updates. -->
 
 ---
 id: backend-01-entity-basics
@@ -195,7 +195,7 @@ export const GalleryDescriptor = defineEntity<Gallery>()({
 
   // Field definitions (atomic properties stored in Neo4j node)
   fields: {
-    name: { type: "string", required: true },
+    name: { type: "string", required: true, sortable: true }, // list column the API may sort by
     description: { type: "string" },
     samplePhotographs: {
       type: "string[]",
@@ -379,7 +379,7 @@ to match the projection. Before 6.6.1 the last descriptor registered for a label
 loaded after the owner silently turned the label's check into existence only; vitest `fast` projects share
 one module registry per worker, so in tests the clash depended on file order.
 
-Guard it in the app with a label-tenancy spec (a360ai: `apps/api/src/common/tenancy/label-tenancy.spec.ts`):
+Guard it in the app with a label-tenancy spec:
 import the app's root feature modules as `main.ts` does and assert `relatedNodeRuleForLabel(<label>)` for each
 label that has a projection. A spec that calls `defineEntity` repeatedly with ONE fixture label and different
 tenancy calls `entityTenancyRegistry.unregister(label)` between definitions (in `afterEach`, and inside loops).
@@ -393,8 +393,17 @@ tenancy calls `entityTenancyRegistry.unregister(label)` between definitions (in 
 | `"boolean"` | True/false | Boolean |
 | `"date"` | Date only | Date |
 | `"datetime"` | Date and time | DateTime |
+| `"time"` | Time of day, `"HH:mm"` on the wire | LocalTime |
 | `"string[]"` | Array of strings | List<String> |
 | `"number[]"` | Array of numbers | List<Integer> |
+
+### Sortable fields
+
+`sortable: true` on a field lets a list request sort by it (`?sort=name`, `?sort=-name`). Only
+own stored fields qualify: never a computed value, a linked node's field or AI text. `createdAt`
+and `updatedAt` are always sortable without the flag. A request naming any other field gets a
+400 from `parseJsonApiSort`. Mark a field sortable only when its list column has a header users
+will click, and make sure the label has an index if the list is large.
 
 ### Dates and DateTimes — non-negotiable
 

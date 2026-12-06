@@ -47,8 +47,13 @@ test("extractInlinePaths keeps repo paths and drops globs and symbols", () => {
   assert.deepEqual(extractInlinePaths(md, ["README.md"]), ["apps/api/src/main.ts", "README.md"]);
 });
 
-test("extractInlinePaths skips {{name}} citations and spaced tokens", () => {
-  const md = "`apps/web/src/app/[locale]/{{name}}/page.tsx` and `pnpm dev` and `scripts/e2e.sh`";
+// Built at run time: create-carlonicora-app replaces every literal project-name
+// placeholder in this file when it scaffolds an app, which would turn the fixture
+// into a plain path and fail this test in every generated project.
+const NAME_PLACEHOLDER = "{" + "{name}" + "}";
+
+test("extractInlinePaths skips project-name placeholder citations and spaced tokens", () => {
+  const md = `\`apps/web/src/app/[locale]/${NAME_PLACEHOLDER}/page.tsx\` and \`pnpm dev\` and \`scripts/e2e.sh\``;
   assert.deepEqual(extractInlinePaths(md, []), ["scripts/e2e.sh"]);
 });
 

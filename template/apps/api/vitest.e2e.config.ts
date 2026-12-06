@@ -28,7 +28,6 @@ export default defineConfig({
     environment: "node",
     setupFiles: ["./vitest.setup.ts"],
     include: ["test/**/*.e2e-spec.ts"],
-    passWithNoTests: true,
     silent: true,
     reporters: ["default"],
     onConsoleLog: () => false,

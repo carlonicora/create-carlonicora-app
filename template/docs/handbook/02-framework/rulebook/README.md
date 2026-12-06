@@ -3,7 +3,7 @@ title: Architecture rulebook
 section: 02-framework
 ---
 
-The twenty-one files beside this one are **verbatim copies** of the `nja` plugin's
+The twenty-three files beside this one are **verbatim copies** of the `nja` plugin's
 `nja-architecture` skill references. They are reproduced here so the handbook is
 complete offline — a reader with the repository but without the plugin installed
 still has the full architecture rulebook — and so a future reader can see which
@@ -15,7 +15,7 @@ Three rules govern them:
    and an HTML comment naming the plugin, the skill, the version and the date it
    was taken from. An edit made here is lost on the next sync.
 2. **They are re-copied when the plugin updates.** The copies in this repository
-   were taken from `nja` version 1.21.0.
+   were taken from `nja` version 1.38.0.
 3. **The handbook path checker skips them.** Their inline path citations point at
    the plugin's own tree, not at this repository, so validating them here would
    fail on every line.
@@ -58,6 +58,8 @@ listed order, before writing code**.
 | `apps/api/src/features/**/*.repository.ts`, or anything under `*/repositories/*` | [Backend: Repositories](backend/03-repositories.md) → [Anti-Patterns Detection Guide](anti-patterns.md) → [Date and DateTime Handling](date-handling.md) if custom Cypher writes a date or datetime |
 | `apps/api/src/features/**/*.service.ts`, or anything under `*/services/*` | [Backend: Services](backend/04-services.md) |
 | `apps/api/src/features/**/*.controller.ts`, or anything under `*/controllers/*` | [Backend: Controllers](backend/05-controllers.md) → [Backend: DTOs](backend/02-dtos.md) |
+| `apps/api/src/features/**/*.processor.ts`, or anything under `*/processors/*` | [Backend: Queue Workers](backend/07-queue-workers.md) → [Backend: Services](backend/04-services.md) |
+| `apps/api/src/features/**/*.cron.service.ts`, or anything under `*/crons/*` | [Backend: Scheduled Jobs](backend/08-scheduled-jobs.md) → [Backend: Services](backend/04-services.md) |
 | `apps/api/src/features/*/agent/**` — agent nodes, prompts, schemas, anything that calls an LLM | [Backend: LLM Calls](backend/06-llm-calls.md) → [Backend: Services](backend/04-services.md) |
 | A **new** backend entity, full chain | [Core principles](core-principles.md) → [Entity Basics](backend/01-entity-basics.md) → [DTOs](backend/02-dtos.md) → [Repositories](backend/03-repositories.md) → [Services](backend/04-services.md) → [Controllers](backend/05-controllers.md) → [Backend: New Entity Template](backend/template.md) → [Date and DateTime Handling](date-handling.md) if any field is a date or datetime |
 
@@ -117,6 +119,8 @@ If no row matches, read [Core principles](core-principles.md) and ask.
 | [Backend: Services](backend/04-services.md) | `AbstractService`, business logic, JSON:API response building |
 | [Backend: Controllers](backend/05-controllers.md) | HTTP handlers, auth guards, cache invalidation |
 | [Backend: LLM Calls](backend/06-llm-calls.md) | input schemas and `.describe()`, output shape rules, prompt safety, attribution, tools |
+| [Backend: Queue Workers](backend/07-queue-workers.md) | BullMQ processors: queue and job names, CLS setup, the guarded run claim, progress, failure handling, retries, worker-only registration |
+| [Backend: Scheduled Jobs](backend/08-scheduled-jobs.md) | cron services: overlap guard, worker-only registration, CLS per company, per-company error isolation, idempotence |
 | [Backend: New Entity Template](backend/template.md) | the copy-paste template |
 
 ### Frontend
@@ -192,7 +196,7 @@ Three layers, and they are not interchangeable.
 | Layer | What it is | Authority |
 |---|---|---|
 | Root [`CLAUDE.md`](../../../../CLAUDE.md) | the guardrails, always in context | canonical — wins every conflict |
-| The `nja-architecture` skill | the routing table plus the twenty-one references, loaded on demand | the working detail behind the guardrails |
+| The `nja-architecture` skill | the routing table plus the twenty-three references, loaded on demand | the working detail behind the guardrails |
 | This directory | a point-in-time copy of those references | a snapshot; never edit |
 
 The plugin also ships a **PreToolUse hook**. It fires on `Edit`, `Write` and
@@ -210,7 +214,7 @@ directory, which is the point of reproducing it.
 
 When the `nja` plugin updates:
 
-1. Re-copy all twenty-one files from the plugin's `nja-architecture` skill
+1. Re-copy all twenty-three files from the plugin's `nja-architecture` skill
    `references/` tree, byte for byte.
 2. Restore each file's two-key front matter and the HTML comment recording the
    plugin name, skill, version and date.
@@ -240,7 +244,7 @@ the plugin first.
 
 ## Gaps and drift
 
-- The copies are a snapshot of plugin version 1.21.0. Nothing in this repository
+- The copies are a snapshot of plugin version 1.38.0. Nothing in this repository
   detects that the plugin has moved on. The template generator's `rulebook-sync`
   integrity check does, before a template release, but an app scaffolded earlier
   keeps the copies it was given.
@@ -253,6 +257,6 @@ the plugin first.
 - The routing table's `apps/api/src/features/*/agent/**` row has no counterpart
   in a freshly scaffolded app: the template ships no agent directory under
   `apps/api/src/features`.
-- Not examined: the contents of the twenty-one copies themselves — this page
+- Not examined: the contents of the twenty-three copies themselves — this page
   describes their provenance and routing, not their rules. The plugin's hook
   script and its pattern list were read only to describe what the hook does.

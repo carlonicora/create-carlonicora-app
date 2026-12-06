@@ -1,7 +1,46 @@
 #!/bin/bash
 # Update all dependencies in the monorepo
 #
-# DEFERRED MAJOR BUMPS — last reviewed: 2026-05-13 (second sweep, {{name}})
+# DEFERRED MAJOR BUMPS — last reviewed: 2026-11-16
+#
+# Major bumps held back on purpose. Each entry says why and what has to happen
+# before the hold can be lifted; re-test when the unblock condition is met.
+#
+# - @eslint/js  ^10.0.1
+#     Why: lockstep with eslint
+#     Unblock: same as eslint
+#
+# - @tanstack/react-table  ^9.3.1
+#     Why: v9 reworks the table API; 22-26 files per app
+#     Unblock: dedicated migration branch
+#
+# - conventional-changelog-conventionalcommits  10.4.1
+#     Why: preset 10 broke release notes 2026-08-25; semantic-release 26 still
+#          ships writer ^8
+#     Unblock: semantic-release major whose writer compiles preset 10; dry-run
+#          release
+#
+# - eslint  ^10.15.0
+#     Why: plugin-react 7.37.5 / plugin-import 2.32.0 peers still cap eslint at
+#          ^9 (re-checked 2026-11-16)
+#     Unblock: eslint-plugin-react and eslint-plugin-import releases admitting eslint
+#          10; runtime probe
+#
+# - semantic-release  26.0.1
+#     Why: release toolchain kept out of sweeps; 26.0.1 still bundles
+#          conventional-changelog-writer ^8 (2026-11-16)
+#     Unblock: deliberate, separately tested release-pipeline upgrade with dry-run
+#          release
+#
+# - typescript  ^7.0.2
+#     Why: typescript 7 removed the JS compiler API; @typescript-eslint peers
+#          <6.1.0, tsup dts cannot load it. 7.1 still beta (2026-11-16)
+#     Unblock: TypeScript 7.1 stable
+#
+# EARLIER NOTES — kept for their history. Where one disagrees with the list
+# above, the list above is current.
+#
+# Earlier review: 2026-05-13 (second sweep, {{name}})
 #
 # - eslint  ^9.39.2  (root + apps/api + apps/web + both submodules)
 #     Why: @typescript-eslint v8 transitively loads utils@8.49.0 which

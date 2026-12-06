@@ -9,18 +9,18 @@ packages:
 # their concrete pins aligned with these.
 catalog:
   eslint: ^9.39.5
-  '@typescript-eslint/eslint-plugin': ^8.68.0
-  '@typescript-eslint/parser': ^8.68.0
+  '@typescript-eslint/eslint-plugin': ^8.71.1
+  '@typescript-eslint/parser': ^8.71.1
   eslint-config-prettier: ^10.1.8
   eslint-plugin-prettier: ^5.5.6
-  vitest: ^4.1.11
-  '@vitest/coverage-v8': ^4.1.11
-  zod: ^4.4.3
+  vitest: ^5.0.3
+  '@vitest/coverage-v8': ^5.0.3
+  zod: ^4.6.5
   react: 19.3.0
   react-dom: 19.3.0
   '@types/react': 19.3.0
   '@types/react-dom': 19.3.0
-  react-hook-form: 7.86.0
+  react-hook-form: 7.89.0
   next: 16.4.0
   # The NestJS runtime packages the api and nestjs-neo4jsonapi share. This is
   # the ONLY place the monorepo names a version: apps/api references them with
@@ -28,12 +28,12 @@ catalog:
   # the declared range AND the forced resolution together. An override carrying
   # its own literal can silently undercut the manifests' floors — pnpm
   # overrides REPLACE declared ranges rather than intersecting them.
-  '@nestjs/common': ^12.0.1
-  '@nestjs/core': ^12.0.1
-  '@nestjs/config': ^12.0.0
-  '@nestjs/platform-fastify': ^12.0.1
-  '@nestjs/platform-socket.io': ^12.0.1
-  '@nestjs/websockets': ^12.0.1
+  '@nestjs/common': ^12.1.2
+  '@nestjs/core': ^12.1.2
+  '@nestjs/config': ^12.0.1
+  '@nestjs/platform-fastify': ^12.1.2
+  '@nestjs/platform-socket.io': ^12.1.2
+  '@nestjs/websockets': ^12.1.2
 
 # pnpm 11 changed this setting's default to `install`: every `pnpm run` / `pnpm exec`
 # checks whether node_modules is up to date and, if it thinks it is not, shells out to
@@ -98,7 +98,7 @@ overrides:
   # with: ConfigError: Key "plugins": Cannot redefine plugin "@typescript-eslint".
   # It is declared in no manifest, so a dependency sweep never sees it — keep it
   # on the same generation as the catalog entries above.
-  typescript-eslint: ^8.68.0
+  typescript-eslint: ^8.71.1
   # Yjs must be a single copy (two instances silently corrupt shared docs and
   # print "Yjs was already imported"). Keep this at or above apps/web's
   # declared floor.
@@ -107,12 +107,12 @@ overrides:
   # Declared by apps/web and the nestjs-neo4jsonapi submodule. A single sharp
   # version keeps one /sharp-libvips copy — two trigger the objc duplicate-class
   # warning.
-  sharp: ^0.35.4
+  sharp: ^0.35.5
   # @nestjs/bullmq is declared by both apps/api and the nestjs-neo4jsonapi
   # submodule; without a single bullmq version they resolve multiple
   # @nestjs/bullmq instances, which forks @nestjs/core and crashes boot with DI
   # "ModuleRef/Reflector not available".
-  bullmq: 6.3.1
+  bullmq: 6.7.6
 
 ignoredBuiltDependencies:
   - '@tensorflow/tfjs-node'
@@ -123,13 +123,24 @@ peerDependencyRules:
   allowAny:
     - reflect-metadata
   allowedVersions:
-    # nestjs-redoc 2.x is unmaintained and still peers on @nestjs/swagger ^5;
-    # it works against 11 in practice. Targeted silence, NOT a blanket rule.
-    'nestjs-redoc>@nestjs/swagger': '11'
-    # @nestjs/bullmq 11.x still peers on bullmq ^3||^4||^5; the workspace runs
-    # bullmq 6 and the wrapper works against it. Revisit when @nestjs/bullmq
-    # declares 6.x support.
-    '@nestjs/bullmq>bullmq': '6'
+    # @nestjs/bullmq@12 declares `bullmq: ^3 || ^4 || ^5 || ^6` natively, so no
+    # bullmq rule is needed.
+    #
+    # --- NestJS 12 out-of-contract peers -----------------------------------
+    # These packages have published NO v12-compatible release; their peer
+    # ranges still cap at @nestjs/* ^11 (nestjs-cls goes further and declares an
+    # explicit `>= 10 < 12` UPPER BOUND). Each was probed standalone against
+    # @nestjs/core@12 and works, but "works" is not "supported" — every one of
+    # these is an unreviewed upstream break away from a production incident.
+    # Remove each line as its package ships real v12 peer ranges.
+    '@nestjs/terminus>@nestjs/common': '12'
+    '@nestjs/terminus>@nestjs/core': '12'
+    '@nestjs/terminus>@nestjs/microservices': '12'
+    '@nestjs/throttler>@nestjs/common': '12'
+    '@nestjs/throttler>@nestjs/core': '12'
+    'nestjs-cls>@nestjs/common': '12'
+    'nestjs-cls>@nestjs/core': '12'
+    'nestjs-pino>@nestjs/common': '12'
 
 allowBuilds:
   '@nestjs/core': true

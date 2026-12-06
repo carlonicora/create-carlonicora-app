@@ -1,193 +1,142 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { isIOSDevice, isStandaloneDisplay } from "@/features/pwa/utils/platform";
+import { useCallback, useEffect, useState } from "react";
+import { ENV } from "@/config/middleware-env";
 
-interface BeforeInstallPromptEvent extends Event {
-  prompt(): Promise<void>;
+export const PWA_DISMISS_STORAGE_KEY = "pwa-install-prompt-dismissed";
+
+/** Chromium-only; not in lib.dom. */
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
+};
 
-export interface UsePWAReturn {
-  isInstalled: boolean;
+export type UsePWAReturn = {
+  isIOS: boolean;
   isStandalone: boolean;
   isOnline: boolean;
-  isIOS: boolean;
   canInstall: boolean;
   showInstallPrompt: boolean;
   updateAvailable: boolean;
   install: () => Promise<void>;
   dismissInstallPrompt: () => void;
-  refreshApp: () => void;
-}
-
-const INSTALL_PROMPT_DISMISSED_KEY = "pwa-install-prompt-dismissed";
+  applyUpdate: () => void;
+};
 
 export function usePWA(): UsePWAReturn {
-  const [isOnline, setIsOnline] = useState(true);
-  const [isStandalone, setIsStandalone] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
-  const [installPromptEvent, setInstallPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
-  const [showInstallPrompt, setShowInstallPrompt] = useState(false);
+  const [isStandalone, setIsStandalone] = useState(false);
+  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | undefined>(undefined);
+  const [dismissed, setDismissed] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(false);
-  const [isInstalled, setIsInstalled] = useState(false);
-  const swRegistrationRef = useRef<ServiceWorkerRegistration | null>(null);
+  // Deliberately seeded `true` rather than from navigator.onLine: the dev
+  // server's HMR socket makes navigator.onLine report false negatives on first
+  // paint, which would flash an "offline" toast on every reload. Only the
+  // explicit online/offline events mutate it.
+  const [isOnline, setIsOnline] = useState(true);
 
-  // Detect iOS
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const isIOSDevice =
-      /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as unknown as { MSStream?: unknown }).MSStream;
-    setIsIOS(isIOSDevice);
-  }, []);
+    setIsIOS(
+      isIOSDevice({
+        userAgent: navigator.userAgent,
+        maxTouchPoints: navigator.maxTouchPoints,
+        platform: navigator.platform,
+      }),
+    );
+    setIsStandalone(
+      isStandaloneDisplay({
+        matchesStandaloneQuery: window.matchMedia("(display-mode: standalone)").matches,
+        navigatorStandalone: (navigator as Navigator & { standalone?: boolean }).standalone,
+      }),
+    );
+    setDismissed(localStorage.getItem(PWA_DISMISS_STORAGE_KEY) === "true");
 
-  // Detect standalone mode
-  useEffect(() => {
-    if (typeof window === "undefined") return;
+    const onBeforeInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallEvent(event as BeforeInstallPromptEvent);
+    };
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
 
-    const standalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-    setIsStandalone(standalone);
-    setIsInstalled(standalone);
-  }, []);
-
-  // Online/offline detection
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    // Don't use navigator.onLine for initial state — it can return false
-    // even when the network is working (e.g. dev server with HMR connected).
-    // The useState default (true) is the safe initial value. Only the
-    // online/offline events should change the state.
-
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
 
     return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
     };
   }, []);
 
-  // Service worker registration and update detection
+  // The worker is registered by PWAProvider (and again, idempotently, by the
+  // package's usePushNotifications for push-enabled users); this only WATCHES
+  // for a waiting update. `ready` rather than a one-shot getRegistration(): the
+  // registration usually lands after this hook mounts, and getRegistration()
+  // would resolve undefined and leave update detection dead for the session.
   useEffect(() => {
+    // Dev rebuilds the worker on every source change; the update toast would
+    // spam. Updates are a production concern.
+    if (!ENV.IS_PRODUCTION) return;
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
 
-    const registerSW = async () => {
-      try {
-        // RELATIVE, not an absolute URL: service-worker registration is
-        // same-origin only, so an absolute URL registers on exactly one origin
-        // and silently fails on every other (a preview domain, an IP, localhost).
-        //
-        // /sw.js is a REWRITE (next.config.js): in production it serves the
-        // Serwist worker built from src/app/sw.ts; in development it serves the
-        // push-only public/sw-dev.js, which has no fetch handler and therefore
-        // cannot serve stale Turbopack chunks.
-        const registration = await navigator.serviceWorker.register("/sw.js");
-        swRegistrationRef.current = registration;
-
-        // Check for updates
-        registration.addEventListener("updatefound", () => {
-          const newWorker = registration.installing;
-          if (newWorker) {
-            newWorker.addEventListener("statechange", () => {
-              if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-                setUpdateAvailable(true);
-              }
-            });
-          }
+    let cancelled = false;
+    void navigator.serviceWorker.ready.then((registration) => {
+      if (cancelled) return;
+      if (registration.waiting) setUpdateAvailable(true);
+      registration.addEventListener("updatefound", () => {
+        const installing = registration.installing;
+        if (!installing) return;
+        installing.addEventListener("statechange", () => {
+          if (installing.state === "installed" && navigator.serviceWorker.controller) setUpdateAvailable(true);
         });
-
-        // Check for waiting worker on load
-        if (registration.waiting) {
-          setUpdateAvailable(true);
-        }
-      } catch (error) {
-        console.error("Service worker registration failed:", error);
-      }
-    };
-
-    registerSW();
-  }, []);
-
-  // Install prompt handling
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setInstallPromptEvent(e as BeforeInstallPromptEvent);
-
-      // Check if user previously dismissed
-      const dismissed = localStorage.getItem(INSTALL_PROMPT_DISMISSED_KEY);
-      if (!dismissed) {
-        setShowInstallPrompt(true);
-      }
-    };
-
-    const handleAppInstalled = () => {
-      setIsInstalled(true);
-      setShowInstallPrompt(false);
-      setInstallPromptEvent(null);
-    };
-
-    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-    window.addEventListener("appinstalled", handleAppInstalled);
-
+      });
+    });
     return () => {
-      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-      window.removeEventListener("appinstalled", handleAppInstalled);
+      cancelled = true;
     };
   }, []);
 
   const install = useCallback(async () => {
-    if (!installPromptEvent) return;
-
-    installPromptEvent.prompt();
-    const { outcome } = await installPromptEvent.userChoice;
-
-    if (outcome === "accepted") {
-      setIsInstalled(true);
-    }
-
-    setShowInstallPrompt(false);
-    setInstallPromptEvent(null);
-  }, [installPromptEvent]);
+    if (!installEvent) return;
+    await installEvent.prompt();
+    const choice = await installEvent.userChoice;
+    if (choice.outcome === "accepted") setInstallEvent(undefined);
+  }, [installEvent]);
 
   const dismissInstallPrompt = useCallback(() => {
-    setShowInstallPrompt(false);
-    localStorage.setItem(INSTALL_PROMPT_DISMISSED_KEY, "true");
+    localStorage.setItem(PWA_DISMISS_STORAGE_KEY, "true");
+    setDismissed(true);
   }, []);
 
-  const refreshApp = useCallback(() => {
-    if (!swRegistrationRef.current?.waiting) return;
-
-    // Reload only once the new worker has taken control. An immediate reload can
-    // beat activation and serve the OLD assets again, so the update toast comes
-    // straight back and the app looks stuck on the previous version.
-    //
-    // The SKIP_WAITING message is handled by Serwist itself: src/app/sw.ts
-    // constructs it with `skipWaiting: false`, which registers exactly this
-    // listener. (The former public/sw.js handled no messages at all, so this
-    // whole path was dead.)
-    navigator.serviceWorker.addEventListener("controllerchange", () => window.location.reload(), { once: true });
-    swRegistrationRef.current.waiting.postMessage({ type: "SKIP_WAITING" });
+  const applyUpdate = useCallback(() => {
+    void navigator.serviceWorker.ready.then((registration) => {
+      if (!registration.waiting) return;
+      // Reload only once the new worker has taken control — an immediate reload
+      // can beat activation and serve the OLD assets again.
+      navigator.serviceWorker.addEventListener("controllerchange", () => window.location.reload(), { once: true });
+      registration.waiting.postMessage({ type: "SKIP_WAITING" });
+    });
   }, []);
+
+  // iOS Safari never fires beforeinstallprompt, so an install offer there is
+  // instructional. Gating on !isStandalone is what stops an ALREADY-INSTALLED
+  // iOS app from advertising installation to itself — the bug in the previous
+  // implementation.
+  const canInstall = (!!installEvent || isIOS) && !isStandalone;
 
   return {
-    isInstalled,
+    isIOS,
     isStandalone,
     isOnline,
-    isIOS,
-    canInstall: !!installPromptEvent || isIOS,
-    showInstallPrompt,
+    canInstall,
+    showInstallPrompt: canInstall && !dismissed,
     updateAvailable,
     install,
     dismissInstallPrompt,
-    refreshApp,
+    applyUpdate,
   };
 }

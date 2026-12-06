@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { HelpPageChrome } from "@/features/essentials/how-to/components/HelpPageChrome";
 import { HelpQuickLinks } from "@/features/essentials/how-to/components/HelpQuickLinks";
+import { isHelpMode } from "@/features/essentials/how-to/helpMode";
 import { fetchPublicHowTo, fetchPublicHowTos, fetchRelatedHowTos } from "../../_data/publicHowTo";
 
 export async function generateMetadata({
@@ -28,6 +29,7 @@ export default async function HelpArticlePage({
   params: Promise<{ mode: string; slug: string }>;
 }) {
   const { mode, slug } = await params;
+  if (!isHelpMode(mode)) notFound();
   const t = await getTranslations();
 
   const article = await fetchPublicHowTo({ howToType: mode, slug });

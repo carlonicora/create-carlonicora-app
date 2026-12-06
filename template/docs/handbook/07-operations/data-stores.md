@@ -32,9 +32,10 @@ misconfigured process dies at boot rather than at the first query.
 | `password` | `NEO4J_PASSWORD` | `password` |
 | `database` | `NEO4J_DATABASE` | `{{name}}` |
 
-The database is named per environment. The e2e stack overrides it to
-`{{name}}test`, which `apps/web/tests/scripts/e2e-db.mjs` drops and recreates on
-every run.
+The database is named per environment. The e2e stacks override it to
+`{{name}}test`, `{{name}}test2`, `{{name}}test3` (one per shard, from
+`E2E_DB_PREFIX`), which `apps/web/tests/scripts/e2e-db.mjs` drops and recreates
+on every run.
 
 ### Driver settings
 
@@ -173,8 +174,9 @@ and all silent:
   `keys("api_cache:*")`. Unprefixed, one stack's invalidation deletes another's
   entries.
 
-`scripts/e2e.sh` and `.env.e2e.example` both carry this warning; the e2e stack
-uses `{{name}}e2e`.
+`scripts/e2e.sh` and `.env.e2e.example` both carry this warning; the e2e stacks
+use `{{name}}e2e`, `{{name}}e2e2`, `{{name}}e2e3` (one per shard, from
+`E2E_QUEUE_PREFIX`).
 
 ### Queues
 

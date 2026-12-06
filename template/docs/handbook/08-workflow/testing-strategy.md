@@ -4,13 +4,15 @@ section: 08-workflow
 ---
 
 What this application actually tests on day zero, stated without flattery. The
-pyramid has a base and almost no middle: **`apps/api` ships no unit spec**,
-`packages/shared` ships none either, and `apps/web` ships nine, all for the
-application shell — the proxy, the layouts, `AppShell`, `requireAdministrator`,
-the skeletons, `TrialBlockingWrapper`, locale resolution and the metadata
-helper. All three Vitest suites set `passWithNoTests: true`, so the two empty
-ones stay green. `pnpm test` on a freshly scaffolded app proves the shell holds
-and nothing about any feature.
+pyramid has a base and almost no middle: **`apps/api` ships no spec for
+application code**, `packages/shared` none either — each ships only the spec of
+its slow-test reporter — and `apps/web` ships nine, all for the application
+shell — the proxy, the layouts, the OAuth authorize page, `AppShell`,
+`requireAdministrator`, the skeletons, `TrialBlockingWrapper`, locale
+resolution and the metadata helper — plus its own reporter spec. No Vitest
+config lets an empty run pass, so a broken include fails instead of staying
+green. `pnpm test` on a freshly scaffolded app proves the shell holds and
+nothing about any feature.
 
 The coverage that does exist comes from two places: the Playwright end-to-end
 suite under `apps/web/tests/`, which drives the real stack, and the two
@@ -21,62 +23,83 @@ because both are workspace members.
 
 | Suite | Config | Files today |
 |---|---|---|
-| `apps/api` unit | `apps/api/vitest.config.ts` | none |
-| `apps/api` integration | `apps/api/vitest.e2e.config.ts` | none |
-| `apps/web` unit and component | `apps/web/vitest.config.ts` | eight, for the shell |
-| `packages/shared` unit | `packages/shared/vitest.config.ts` | none |
+| `apps/api` unit | `apps/api/vitest.config.ts` | one, for the slow-test reporter |
+| `apps/api` integration | `apps/api/vitest.e2e.config.ts` | none (the suite fails until one exists) |
+| `apps/web` unit and component | `apps/web/vitest.config.ts` | nine for the shell, one for the slow-test reporter |
+| `packages/shared` unit | `packages/shared/vitest.config.ts` | one, for the slow-test reporter |
 | `packages/nestjs-neo4jsonapi` | `packages/nestjs-neo4jsonapi/vitest.config.ts` | hundreds of specs |
 | `packages/nextjs-jsonapi` | `packages/nextjs-jsonapi/vitest.config.ts` | dozens of specs |
 | End-to-end | `apps/web/playwright.config.ts` | nine spec files |
 
 ## The four app-side Vitest configurations
 
+Rules common to all four: only `*.spec.*` is collected (a `*.test.*` file never
+runs), and every config has `reporters: ["default",
+"./vitest.slow-tests.reporter.ts"]`, which appends every test slower than one
+second (`VITEST_SLOW_TEST_MS` overrides), slowest first, without changing the
+exit code. The reporter file is byte-identical in every workspace that runs
+Vitest, and each has a spec for it.
+
 ### `apps/api/vitest.config.ts`
 
-Node environment, `globals: true`, setup file `apps/api/vitest.setup.ts` (which
-imports `reflect-metadata` and mocks the NestJS `Logger`). Includes
-`src/**/*.{test,spec}.ts`. Coverage is v8 over `src/**/*.ts`, excluding specs,
-declaration files, barrels and `apps/api/src/main.ts`. `testTimeout` is 30 s.
+Two Vitest projects sharing one settings block. **`fast`** runs `isolate:
+false`, so each worker imports the NestJS DI graph once and reuses it across
+files; **`isolated`** gives a fresh module registry per file to every spec whose
+source contains `vi.mock(`, `vi.doMock(`, `vi.stubGlobal(`, `vi.resetModules(`
+or `modelRegistry.register(` — each of those would otherwise swap a module or a
+global for every other file in the worker. `apps/api/vitest.isolation.ts`
+computes that list when the config loads; nobody keeps it by hand.
+
+Shared settings: Node environment, `globals: true`, setup file
+`apps/api/vitest.setup.ts` (which imports `reflect-metadata` and mocks the
+NestJS `Logger`), `pool: "forks"`, `restoreMocks`, `mockReset`, `unstubEnvs`,
+`unstubGlobals` and `sequence.shuffle` — file and test order are random on every
+run, so a test that leans on another's leftovers fails loudly. Includes
+`src/**/*.spec.ts` and `scripts/**/*.spec.ts`. Coverage is v8 over
+`src/**/*.ts`, excluding specs, declaration files, barrels and
+`apps/api/src/main.ts`. `testTimeout` is 30 s.
 
 ### `apps/api/vitest.e2e.config.ts`
 
-The same SWC plugin and the same setup file, but includes
+The same SWC plugin and the same setup file, one project, but includes
 `test/**/*.e2e-spec.ts` and raises `testTimeout` to 60 s. `apps/api` declares
 `testcontainers` and `supertest` as devDependencies, which is what this config
 exists to run. That directory itself does not exist yet — create it with the
-first spec.
+first spec; until then `pnpm test:e2e:api` fails with "No test files found".
 
 ### `apps/web/vitest.config.ts`
 
-jsdom environment with `@vitejs/plugin-react`, setup file
-`apps/web/vitest.setup.ts`. PostCSS is disabled in tests to avoid plugin
-resolution. `server.deps.inline` inlines `@carlonicora/nextjs-jsonapi` so CI
-exercises the workspace build rather than a pre-bundled npm copy.
+The same `fast` / `isolated` split and the same isolation rule
+(`apps/web/vitest.isolation.ts`, byte-identical to the api's), with jsdom,
+`@vitejs/plugin-react` and setup file `apps/web/vitest.setup.ts`. The shared
+settings match the api's except `mockReset`. PostCSS is disabled in tests to
+avoid plugin resolution. `server.deps.inline` inlines
+`@carlonicora/nextjs-jsonapi` so CI exercises the workspace build rather than a
+pre-bundled npm copy.
 
-The include glob is:
+The include globs are:
 
 ```
-["src/**/*.{test,spec}.{ts,tsx}", "__tests__/**/*.{test,spec}.{ts,tsx}"]
+["src/**/*.spec.{ts,tsx}", "__tests__/**/*.spec.{ts,tsx}"]
 ```
 
-**Both `*.test.*` and `*.spec.*` run here.** So do files directly under a root
-__tests__ directory as well as anywhere inside the source tree. Name a file
-either way; the convention in `apps/web/CLAUDE.md` is `<Entity>.spec.tsx` inside
-a feature's __tests__ folder, which the first half of the glob already covers.
+The convention in `apps/web/CLAUDE.md` is `<Entity>.spec.tsx` inside a
+feature's __tests__ folder, which the first glob covers.
 
 `apps/web/vitest.setup.ts` is where the environment is faked: `next/navigation`,
 `next-intl`, `next-intl/navigation` and `next/headers` are mocked module-wide,
 `matchMedia`, `ResizeObserver`, `IntersectionObserver`, `scrollTo`,
 `scrollIntoView`, the pointer-capture methods and `crypto.randomUUID` are
-stubbed, and the Shepherd stylesheet import is neutralised. A component test
-inherits all of it.
+stubbed, and the Shepherd stylesheet import is neutralised. It also strips the
+`<style>` tags the package's components barrel injects before every test, and
+calls React Testing Library's `cleanup` after every test, because under
+`isolate: false` RTL's own auto-cleanup registers only once per worker. A
+component test inherits all of it.
 
 ### `packages/shared/vitest.config.ts`
 
-Node environment, includes `src/**/*.test.ts` only — a spec-suffixed file does
-**not** run in this package. The file carries a comment explaining `passWithNoTests`:
-Vitest exits 1 on "no test files found", which failed `pnpm test` in every
-generated app before a line was written.
+Node environment, one project, includes `src/**/*.spec.ts` and
+`scripts/**/*.spec.ts`. Its one spec covers the slow-test reporter.
 
 ## `oxc: false`, and why it is not optional
 
@@ -104,11 +127,18 @@ production build of the web app — and drives it through a browser.
 `apps/web/tests/README.md` is the full guide; what follows is the inventory.
 
 `scripts/e2e.sh` owns the runtime. Playwright starts no servers: there is no
-`webServer` block in `apps/web/playwright.config.ts`, on purpose. The stack runs
-on its own ports (4080 api, 4081 web, 4082 reserved for worker health), its own
-database and its own Redis queue prefix, so it never collides with `pnpm dev`.
-`fullyParallel: false` and `workers: 1` are deliberate — the suite shares one
-seeded database.
+`webServer` block in `apps/web/playwright.config.ts`, on purpose. A full run
+starts three isolated stacks and gives each a shard of the spec files
+(`--shard=k/3`); a scoped run starts one. Shard k runs on its own ports
+(`E2E_PORT_BASE + 10k` for the api, + 1 web, + 2 reserved for worker health:
+4810 / 4811 / 4812 for shard 1 with the default base 4800), its own database and
+its own Redis queue prefix, so no stack collides with `pnpm dev` or with another
+shard. Every app on one machine sets its own `E2E_PORT_BASE` in the root `.env`.
+`fullyParallel: false` and `workers: 1` are deliberate — each stack shares one
+seeded database — and because shards split by file, no spec file may depend on
+data another file wrote. The run also fails when an api or worker process
+reaches any host outside loopback other than `E2E_ALLOWED_HOSTS` (default
+`api.stripe.com`).
 
 ### Projects
 
@@ -149,17 +179,24 @@ DDL in the suite) and `apps/web/tests/reporters/dashboard-reporter.ts`.
 
 | Command | Runs |
 |---|---|
-| `pnpm test` | `turbo run test` — every workspace's Vitest suite, including both packages |
+| `pnpm test` | `turbo run test --concurrency=1` — every workspace's Vitest suite, including both packages, one workspace at a time |
 | `pnpm test:watch` | the same in watch mode |
 | `pnpm test:cov` | the same with v8 coverage |
 | `pnpm --filter {{name}}-api test` | the api unit suite only |
 | `pnpm --filter {{name}}-web test` | the web suite only |
 | `pnpm test:e2e:api` | `turbo run test:e2e` — the api integration config |
-| `pnpm test:e2e` | `scripts/e2e.sh` — the whole stack plus Playwright |
-| `pnpm e2e:dash` | the e2e control page on port 4084 |
+| `pnpm test:e2e` | `scripts/e2e.sh` — three sharded stacks plus Playwright |
+| `pnpm e2e:dash` | the e2e control page on port 4894 (`E2E_PORT_BASE + 94`) |
 
-Any argument to `pnpm test:e2e` is forwarded verbatim to `playwright test`, so a
-run can be scoped to a project, a file or a title.
+Any argument to `pnpm test:e2e` is forwarded verbatim to `playwright test` and
+runs one stack, so a run can be scoped to a project, a file or a title.
+`E2E_SHARDS=n` sets the number of stacks.
+
+`--concurrency=1` exists because every suite already parallelises internally:
+running several workspaces' suites at once oversubscribes the CPU until
+wall-clock timeouts fire. A second run that must not replay turbo's cache is
+`turbo run test --force --concurrency=1`; a shuffle failure reproduces with
+`--sequence.seed=<n>`, the seed Vitest prints.
 
 **Prerequisites for the e2e suite:** Neo4j and Redis running locally, and
 `/etc/hosts` entries for `{{name}}.test` and `api.{{name}}.test`.
@@ -190,20 +227,21 @@ deterministic.
 |---|---|
 | `apps/web/tests/README.md` | The full end-to-end guide: runtime, fixtures, personas, how to add a spec |
 | `apps/web/playwright.config.ts` | Projects, storage states, why there is no `webServer` block |
-| `scripts/e2e.sh` | The whole e2e runtime: ports, database, queue prefix, boot order, teardown |
+| `scripts/e2e.sh` | The whole e2e runtime: inputs, shard layout, builds, boot order, network check, teardown |
 | `apps/web/tests/e2e.env.ts` | The one place ports, hosts, database and personas are named |
-| `apps/api/vitest.config.ts` | The api unit config, and the `oxc: false` comment |
+| `apps/api/vitest.config.ts` | The api unit config, its `fast` and `isolated` projects, and the `oxc: false` comment |
+| `apps/api/vitest.isolation.ts` | The isolation rule and the scan that computes the `isolated` list |
 | `apps/api/vitest.e2e.config.ts` | The api integration config |
-| `apps/web/vitest.config.ts` | The jsdom config and its include glob |
+| `apps/web/vitest.config.ts` | The jsdom config, its two projects and its include globs |
 | `apps/web/vitest.setup.ts` | Every mock a component test inherits |
-| `packages/shared/vitest.config.ts` | Node config, `*.test.ts` only, and the `passWithNoTests` rationale |
+| `packages/shared/vitest.config.ts` | Node config, `*.spec.ts` only, and the slow-test reporter |
 | `turbo.json` | Which tasks are cached, and what each one depends on |
 
 ## Gaps and drift
 
-- No unit spec exists in `apps/api` or `packages/shared`, and the web app's
-  eight cover only the shell. Every claim about "the test suite" in a shipped
-  document refers to the two packages' suites plus those eight.
+- No spec for application code exists in `apps/api` or `packages/shared`, and
+  the web app's nine cover only the shell. Every claim about "the test suite" in
+  a shipped document refers to the two packages' suites plus those nine.
 - `apps/api/vitest.e2e.config.ts` includes `test/**/*.e2e-spec.ts`, but
   `apps/api` has no test directory. The config, the `testcontainers`
   dependency and the `supertest` dependency are all installed for a suite that
@@ -212,9 +250,6 @@ deterministic.
   no `tsc --noEmit` anywhere, so `pnpm typecheck` does not type-check.
 - Both app tsconfigs set `strict: false`, so the type system catches
   considerably less than `tsconfig.base.json` implies.
-- `packages/shared/vitest.config.ts` matches `*.test.ts` only while the other
-  three configs match both `*.test.*` and `*.spec.*`. A spec-suffixed file in the
-  shared package silently never runs.
 - Neither CI workflow runs the Playwright suite, and neither runs `pnpm lint`.
   The end-to-end suite is a local gate only.
 - Not examined: the contents of the two packages' spec files, the coverage

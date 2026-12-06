@@ -158,8 +158,6 @@ in the fleet used to copy into its own config:
   `images.remotePatterns` parsed from `IMAGE_SOURCES`, `poweredByHeader: false`,
   `reactStrictMode: false`, the four `NEXT_PUBLIC_*` env passthroughs, and the
   Turbopack alias that pins `yjs` to one instance;
-- `serverExternalPackages: ["esbuild", "esbuild-wasm"]` when `serwist` is on,
-  which is all the serwist plugin wrapper used to add;
 - `distDir: ".next-e2e"` when `E2E_BUILD` is `"true"`, so an e2e production build
   cannot clobber a running `next dev`;
 - the security headers from `packages/nextjs-jsonapi/src/next-config/headers.ts`:
@@ -287,7 +285,7 @@ side). Test and `__tests__` files are skipped entirely. The script also guards
 its own direct-invocation check with `realpathSync`, because `process.argv[1]` is
 not symlink-resolved while `import.meta.url` is — without it the CLI silently
 does nothing. It has its own spec at
-`packages/nextjs-jsonapi/scripts/check-rtl-classes.test.ts`.
+`packages/nextjs-jsonapi/scripts/check-rtl-classes.spec.ts`.
 
 ## The testing kit
 
@@ -409,7 +407,7 @@ runs the app's component specs against whichever build happened to be in
 | `packages/nextjs-jsonapi/tsup.config.ts` | the entries, `splitting`, `clean: false`, the aliases, `external`, the banner list |
 | `packages/nextjs-jsonapi/src/next-config/index.ts` | everything `createNextConfig` sets |
 | `packages/nextjs-jsonapi/src/next-config/csp.ts` | the base CSP and the hosts each service adds |
-| `apps/web/next.config.js` | the template's call: `services`, `mdx`, `serwist`, the `/sw.js` rewrites |
+| `apps/web/next.config.js` | the template's call: `services`, `mdx`, the e2e `distDir`, `reactDebugChannel: false` for the offline shell |
 | `packages/nextjs-jsonapi/package.json` | the build script, the `bin`, the `files` array, the peer dependencies |
 | `packages/nextjs-jsonapi/tsconfig.json` | `paths` without `baseUrl`, and the rest of the compiler settings |
 | `packages/nextjs-jsonapi/scripts/generate-web-module/index.ts` | the CLI flags |

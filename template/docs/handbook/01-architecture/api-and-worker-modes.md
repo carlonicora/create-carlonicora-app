@@ -193,9 +193,13 @@ which is precisely why it is designed out rather than measured away. A separate
 closes it on shutdown. **`apps/api/src/main.ts` does not pass it**, so the
 template's worker listens on nothing.
 
-`.env.e2e.example` declares `E2E_WORKER_HEALTH_PORT=4082` and `scripts/e2e.sh`
-reserves and frees it, but nothing binds it and the runner does not poll it — the
-migration check is the real readiness signal for the e2e worker.
+`scripts/e2e.sh` reserves each shard's worker health port (`E2E_PORT_BASE` +
+10k + 2, so 4812 for shard 1 by default), passes it as `API_WORKER_HEALTH_PORT`
+and frees it on teardown, but nothing binds it and the runner does not poll it —
+the migration check is the real readiness signal for the e2e worker. The e2e
+workers run the API's e2e build (the api's `dist-e2e` directory) from `.e2e/api-cwd`,
+whose `dist` links to that build, because the migrator reads
+`<cwd>/dist/neo4j.migrations`.
 `docker-compose.worker.yml` and `docker-compose.yml` both health-check the worker
 with `pgrep -f "node.*dist/main.*worker"` for the same reason.
 
@@ -258,7 +262,8 @@ Heap size is set separately per process: `API_NODE_OPTIONS` and
 - A worker-only provider injected in API mode resolves to `null`, not to a DI
   error. Nothing in the package asserts against that.
 - `BootstrapOptions.worker.healthCheckPort` is supported by the package and
-  unused by the template; `E2E_WORKER_HEALTH_PORT` is reserved but never bound.
+  unused by the template; the e2e runner's worker health port is reserved but
+  never bound.
 - `createApiProvider` and `createModeAwareProvider` are exported but no module in
   the package uses either.
 - `baseConfig.environment.appMode` is derived from an `APP_MODE` environment

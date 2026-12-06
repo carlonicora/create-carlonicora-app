@@ -1,55 +1,64 @@
 "use client";
 
-import { Button } from "@carlonicora/nextjs-jsonapi/components";
-import { Download, Share, X } from "lucide-react";
+import { usePWA } from "@/hooks/usePWA";
+import {
+  Button,
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@carlonicora/nextjs-jsonapi/components";
+import { Share, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-interface InstallPromptProps {
-  isIOS: boolean;
-  onInstall: () => void;
-  onDismiss: () => void;
-}
+export function InstallPrompt() {
+  const t = useTranslations();
+  const { isIOS, showInstallPrompt, install, dismissInstallPrompt } = usePWA();
 
-export function InstallPrompt({ isIOS, onInstall, onDismiss }: InstallPromptProps) {
-  const t = useTranslations("pwa.install");
+  if (!showInstallPrompt) return null;
 
   return (
-    <div className="bg-card border-border fixed right-4 bottom-4 left-4 z-50 rounded-lg border p-4 shadow-lg md:right-4 md:left-auto md:w-96">
-      <button
-        onClick={onDismiss}
-        className="text-muted-foreground hover:text-foreground absolute top-2 right-2"
-        aria-label="Close"
-      >
-        <X className="h-4 w-4" />
-      </button>
-
-      <div className="flex items-start gap-3">
-        <div className="bg-primary/10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
-          <Download className="text-primary h-5 w-5" />
-        </div>
-
-        <div className="flex-1">
-          <h3 className="font-semibold">{t("title")}</h3>
-          <p className="text-muted-foreground mt-1 text-sm">{isIOS ? t("ios_description") : t("description")}</p>
-
+    <div className="fixed inset-x-0 bottom-0 z-50 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden">
+      <Card size="sm" className="shadow-lg">
+        <CardHeader>
+          <CardTitle>{t("pwa.install.title")}</CardTitle>
+          <CardDescription>{isIOS ? t("pwa.install.ios_description") : t("pwa.install.description")}</CardDescription>
+          {/* CardAction is the design system's slot for header-trailing controls:
+              CardHeader switches to grid-cols-[1fr_auto] when one is present, so
+              the button lands in the card's own top-right corner. Absolute
+              positioning would anchor to the outer fixed wrapper instead — Card
+              is not position:relative.
+              Base UI note: this is a plain Button, NOT a trigger, so no `render`
+              prop is involved and no nested <button> can occur. */}
+          <CardAction>
+            <Button variant="ghost" size="icon-sm" aria-label={t("pwa.install.dismiss")} onClick={dismissInstallPrompt}>
+              <X />
+            </Button>
+          </CardAction>
+        </CardHeader>
+        <CardContent>
           {isIOS ? (
-            <div className="mt-3 space-y-2 text-sm">
-              <div className="flex items-center gap-2">
-                <Share className="h-4 w-4" />
-                <span>{t("ios_step1")}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="flex h-4 w-4 items-center justify-center text-xs">+</span>
-                <span>{t("ios_step2")}</span>
-              </div>
-            </div>
+            // iOS Safari has no beforeinstallprompt, so installation is manual.
+            // Role 8 UI chrome, single-line, hence plain text-xs.
+            <ol className="text-muted-foreground flex flex-col gap-1 text-xs">
+              <li className="flex items-center gap-2">
+                <Share className="size-3.5 shrink-0" aria-hidden />
+                {t("pwa.install.ios_step1")}
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="size-3.5 shrink-0" aria-hidden />
+                {t("pwa.install.ios_step2")}
+              </li>
+            </ol>
           ) : (
-            <Button onClick={onInstall} size="sm" className="mt-3">
-              {t("button")}
+            <Button onClick={() => void install()} className="w-full">
+              {t("pwa.install.button")}
             </Button>
           )}
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

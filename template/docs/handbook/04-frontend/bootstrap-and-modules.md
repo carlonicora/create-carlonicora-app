@@ -252,7 +252,7 @@ follows automatically.
 | `apps/web/src/config/middleware-env.ts` | The library-free environment object |
 | `apps/web/src/config/BootstrapProvider.tsx` | The client-side trigger |
 | `apps/web/src/instrumentation.ts` | The server-side trigger |
-| `apps/web/src/instrumentation-client.ts` | The earliest browser trigger, plus the dev worker teardown |
+| `apps/web/src/instrumentation-client.ts` | The earliest browser trigger |
 | `apps/web/src/config/waitlist.config.ts` | The one configuration call made outside the two configuration files |
 | `apps/web/src/features/essentials/search/SearchModule.ts` | The only local module entry |
 | `apps/web/src/app/help/sitemap.xml/route.ts` | The route that must import `@/config/env` itself |

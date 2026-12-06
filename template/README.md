@@ -36,14 +36,14 @@ the checked-out source rather than an npm release.
 
 | Technology | Version | Declared in |
 |---|---|---|
-| NestJS (`@nestjs/common`, `@nestjs/core`) | `^12.0.1` | `pnpm-workspace.yaml` catalog |
-| Fastify platform (`@nestjs/platform-fastify`) | `^12.0.1` | `pnpm-workspace.yaml` catalog |
-| Fastify | `^5.12.1` | `apps/api/package.json` |
+| NestJS (`@nestjs/common`, `@nestjs/core`) | `^12.1.2` | `pnpm-workspace.yaml` catalog |
+| Fastify platform (`@nestjs/platform-fastify`) | `^12.1.2` | `pnpm-workspace.yaml` catalog |
+| Fastify | `^5.12.5` | `apps/api/package.json` |
 | Neo4j driver | `^6.2.0` | `apps/api/package.json` |
-| BullMQ | `6.3.1` | `pnpm-workspace.yaml` overrides |
+| BullMQ | `6.3.11` | `pnpm-workspace.yaml` overrides |
 | `nestjs-cls` | `^6.2.1` | `apps/api/package.json` |
 | LangChain | `^1.5.4` | `apps/api/package.json` |
-| Zod | `^4.4.3` | `pnpm-workspace.yaml` catalog |
+| Zod | `^4.6.5` | `pnpm-workspace.yaml` catalog |
 | OpenTelemetry API | `^1.9.1` | `apps/api/package.json` |
 
 ### Frontend — `apps/web`
@@ -54,8 +54,7 @@ the checked-out source rather than an npm release.
 | React and React DOM | `19.2.8` | `pnpm-workspace.yaml` catalog |
 | Tailwind CSS | `^4.3.3` | `apps/web/package.json` |
 | `next-intl` | `^4.13.7` | `apps/web/package.json` |
-| `react-hook-form` | `7.86.0` | `pnpm-workspace.yaml` catalog |
-| Serwist | `9.5.12` | `apps/web/package.json` |
+| `react-hook-form` | `7.89.0` | `pnpm-workspace.yaml` catalog |
 | Stripe.js | `^9.13.0` | `apps/web/package.json` |
 | Yjs | `^13.6.32` | `pnpm-workspace.yaml` overrides |
 
@@ -67,10 +66,10 @@ the checked-out source rather than an npm release.
 | pnpm | `11.24.0` | `package.json` packageManager |
 | Turborepo | `^2.10.8` | `package.json` |
 | TypeScript | `^6.0.3` | `package.json` and `pnpm-workspace.yaml` overrides |
-| Vitest | `^4.1.11` | `pnpm-workspace.yaml` catalog |
-| Playwright | `^1.62.1` | `apps/web/package.json` |
+| Vitest | `^5.0.3` | `pnpm-workspace.yaml` catalog |
+| Playwright | `^1.64.0` | `apps/web/package.json` |
 | ESLint | `^9.39.5` | `pnpm-workspace.yaml` catalog |
-| Prettier | `^3.9.6` | `package.json` |
+| Prettier | `^3.9.9` | `package.json` |
 | semantic-release | `25.0.8` | `package.json` |
 
 ## Prerequisites
@@ -161,13 +160,13 @@ every route.
 
 | Command | Description |
 |---|---|
-| `pnpm test` | Every project's Vitest suite |
+| `pnpm test` | Every project's Vitest suite, one workspace at a time (`turbo run test --concurrency=1`) |
 | `pnpm test:verbose` | The same suites, full output |
 | `pnpm test:watch` | Vitest in watch mode |
 | `pnpm test:cov` | Vitest with V8 coverage |
-| `pnpm test:e2e` | The full-stack Playwright suite via `scripts/e2e.sh`, on its own ports, database and queue prefix |
-| `pnpm test:e2e:api` | The API's own end-to-end Vitest config |
-| `pnpm e2e:dash` | The interactive e2e dashboard on `http://127.0.0.1:4084` |
+| `pnpm test:e2e` | The full-stack Playwright suite via `scripts/e2e.sh`: three sharded stacks, each on its own ports, database and queue prefix (`E2E_PORT_BASE`, default 4800) |
+| `pnpm test:e2e:api` | The API's own end-to-end Vitest config (fails with "No test files found" until the app adds `apps/api/test/*.e2e-spec.ts`) |
+| `pnpm e2e:dash` | The interactive e2e dashboard on `http://127.0.0.1:4894` (`E2E_PORT_BASE + 94`) |
 | `pnpm e2e:dash:test` | The dashboard's own `node:test` suite |
 
 ### Quality

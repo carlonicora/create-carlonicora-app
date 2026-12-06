@@ -26,6 +26,7 @@ vi.mock("@carlonicora/nextjs-jsonapi/components", () => ({
 }));
 vi.mock("@carlonicora/nextjs-jsonapi/contexts", () => ({
   CurrentUserProvider: mocks.passthrough("CurrentUserProvider"),
+  DateLocaleProvider: mocks.passthrough("DateLocaleProvider"),
   NotificationContextProvider: mocks.passthrough("NotificationContextProvider"),
   SessionProvider: mocks.passthrough("SessionProvider"),
   SocketProvider: mocks.passthrough("SocketProvider"),
@@ -33,6 +34,13 @@ vi.mock("@carlonicora/nextjs-jsonapi/contexts", () => ({
 }));
 vi.mock("@/features/common/components/details/LayoutDetails", () => ({
   default: mocks.passthrough("LayoutDetails"),
+}));
+vi.mock("@/features/common/components/session/LanguageSync", () => ({
+  LanguageSync: () => null,
+}));
+
+vi.mock("@/features/offline-mode/components/OfflineModeRuntime", () => ({
+  OfflineModeRuntime: () => null,
 }));
 vi.mock("@/features/onboarding", () => ({
   OnboardingProviderWrapper: mocks.passthrough("OnboardingProviderWrapper"),
@@ -56,7 +64,7 @@ describe("AppShell", () => {
     expect(mocks.read).toHaveBeenCalledTimes(1);
   });
 
-  it("passes the same promise to SessionProvider, ViewportProvider, SocketProvider and SidebarProvider", () => {
+  it("passes the same promise to SessionProvider, ViewportProvider, DateLocaleProvider, SocketProvider and SidebarProvider", () => {
     const session = new Promise(() => {});
     mocks.read.mockReturnValue(session);
 
@@ -64,6 +72,7 @@ describe("AppShell", () => {
 
     expect(mocks.sessionProps.SessionProvider).toBe(session);
     expect(mocks.sessionProps.ViewportProvider).toBe(session);
+    expect(mocks.sessionProps.DateLocaleProvider).toBe(session);
     expect(mocks.sessionProps.SocketProvider).toBe(session);
     expect(mocks.sessionProps.SidebarProvider).toBe(session);
   });

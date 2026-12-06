@@ -472,13 +472,14 @@ accepts both `*.spec.*` and `*.test.*`. For this chapter that is four files:
 `packages/nextjs-jsonapi/src/features/auth/components/forms/__tests__/Logout.spec.tsx`,
 `packages/nextjs-jsonapi/src/features/auth/utils/__tests__/clearClientStorage.spec.ts`
 and
-`packages/nextjs-jsonapi/src/features/company/hooks/useSubscriptionStatus.test.ts`.
+`packages/nextjs-jsonapi/src/features/company/hooks/useSubscriptionStatus.spec.ts`.
 
 What is not tested: the Cypher fragments in the membership query file have no spec of
 their own, the membership invariant (delete the membership whenever the
 `BELONGS_TO` edge, the user or the company goes) is enforced by convention
-rather than by a test, and neither app ships a single unit or component spec —
-`apps/api` and `apps/web` both pass their suites through `passWithNoTests`.
+rather than by a test, and neither app ships a spec for any of it: `apps/api`
+ships only the slow-test reporter's spec, and `apps/web`'s specs cover the
+application shell.
 
 ## Where to look
 

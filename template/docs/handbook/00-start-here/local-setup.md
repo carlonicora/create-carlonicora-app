@@ -44,11 +44,14 @@ application bugs.
 |---|---|---|
 | 4050 | API | `API_PORT` |
 | 4051 | Web | `PORT` |
-| 4080 / 4081 / 4082 | The end-to-end stack's API, web and reserved worker health port | `E2E_API_PORT`, `E2E_WEB_PORT`, `E2E_WORKER_HEALTH_PORT` in `.env.e2e.example` |
-| 4084 | The e2e dashboard | `E2E_DASH_PORT`, default in `scripts/e2e-dashboard.mjs` |
+| 4810 / 4811 / 4812, then 4820-4822, 4830-4832 | The end-to-end stacks' API, web and reserved worker health port, one block per shard | `E2E_PORT_BASE` (default 4800); shard k uses base + 10k, + 1, + 2 |
+| 4894 | The e2e dashboard | `E2E_PORT_BASE + 94`; `E2E_DASH_PORT` overrides it |
 
 The development ports and the e2e ports are disjoint on purpose: both stacks are
-meant to run at the same time.
+meant to run at the same time. 4800 is only the template's default base. Every
+app on one machine needs its own, so set `E2E_PORT_BASE` in the root `.env` to a
+free base (sibling projects already use 3970, 4300, 4400, 4500, 4600 and 4700);
+`.env.e2e.example` lists every e2e input with its default.
 
 ## The environment file
 
@@ -182,11 +185,10 @@ exposes three public, unthrottled endpoints:
 
 The API documentation confirms the HTTP layer is wired:
 
-- ReDoc — `http://api.{{name}}.test:4050/docs`
 - Swagger UI — `http://api.{{name}}.test:4050/api-docs`
 
-Both paths come from `apps/api/src/openapi/openapi.config.ts`, which enables
-them whenever `NODE_ENV` is not `production`.
+The path comes from `apps/api/src/openapi/openapi.config.ts`, which enables
+it whenever `NODE_ENV` is not `production`.
 
 Then open `http://{{name}}.test:4051`.
 
@@ -230,7 +232,7 @@ from the membership model the rest of the code reads.
 | `apps/api/src/neo4j.migrations/20250901_004.ts` | The seeded administrator and the reasoning behind its shape |
 | `packages/nestjs-neo4jsonapi/src/core/health/controllers/health.controller.ts` | The three health endpoints |
 | `apps/api/src/openapi/openapi.config.ts` | The documentation paths and their production switches |
-| `.env.e2e.example` | The seeded credentials and the e2e stack's ports |
+| `.env.e2e.example` | The e2e runner's inputs (port base, database and queue prefixes, shards, allowed hosts) and the seeded credentials |
 | `turbo.json` | Why the submodules build before anything else runs |
 
 ## Gaps and drift

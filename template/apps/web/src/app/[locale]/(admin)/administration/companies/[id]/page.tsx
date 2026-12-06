@@ -1,7 +1,7 @@
 import { requireAdministrator } from "@/features/common/components/session/requireAdministrator";
 // Import env first to ensure bootstrap() runs before any Modules access
 import { generateSpecificMetadata } from "@/utils/metadata";
-import { AdminCompanyContainer, RoundPageContainer } from "@carlonicora/nextjs-jsonapi/components";
+import { AdminCompanyContainer } from "@carlonicora/nextjs-jsonapi/components";
 import { CompanyProvider } from "@carlonicora/nextjs-jsonapi/contexts";
 import { CompanyInterface, Modules } from "@carlonicora/nextjs-jsonapi/core";
 import { Action } from "@carlonicora/nextjs-jsonapi";
@@ -38,9 +38,7 @@ export default async function CompanyPage(props: { params: Promise<{ locale: str
     <CompanyProvider dehydratedCompany={company.dehydrate()}>
       {/* No AdministrationProvider here: CompanyProvider already feeds the page
           chrome, and on a company detail page the title must be the company. */}
-      <RoundPageContainer>
-        <AdminCompanyContainer />
-      </RoundPageContainer>
+      <AdminCompanyContainer showBilling />
     </CompanyProvider>
   );
 }

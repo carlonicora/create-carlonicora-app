@@ -117,7 +117,7 @@ and two documented exceptions to the single-read-site rule:
 `apps/api` itself reads `process.env` in two places, both before a `ConfigService`
 exists: `apps/api/src/features/features.modules.ts` reads `NODE_ENV` to decide
 `devMode` at module-definition time, and `apps/api/src/openapi/openapi.config.ts`
-reads `NODE_ENV`, `ENABLE_SWAGGER`, `ENABLE_REDOC` and `npm_package_version` for
+reads `NODE_ENV`, `ENABLE_SWAGGER` and `npm_package_version` for
 the object it hands to `bootstrap()`.
 
 ## The web layers
@@ -432,43 +432,47 @@ Monetary values are euros throughout.
 | `MCP_PROMOTED_ENTITIES` | `[]`, comma-split | no |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | `""` | yes |
 | `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_PRIVATE_INSTALLATION` | `""` / `false` — read by the web package only | no |
-| `ENABLE_SWAGGER`, `ENABLE_REDOC` | off outside development | no |
+| `ENABLE_SWAGGER` | off outside development | no |
 
-## The e2e overrides
+## The e2e inputs
 
-`.env.e2e.example` is copied to `.env.e2e`, which `scripts/e2e.sh` sources —
-exporting everything it declares — **before** it boots anything. It is listed in
-`turbo.json`'s `globalDependencies`, so editing it busts the turbo cache, and it
-is gitignored.
+`scripts/e2e.sh` reads its inputs from the environment, else from the root
+`.env`, else uses its defaults. There is no separate e2e environment file:
+`.env.e2e.example` only lists the inputs, commented, and nothing reads it. To
+change one, copy its line into the root `.env`.
 
-The stack it boots is deliberately disjoint from the dev stack: different ports,
-a different Neo4j database, a different Redis queue prefix, a different Next.js
-build directory. That is what lets both run at once on one machine.
+The stacks it boots are deliberately disjoint from the dev stack and from each
+other: a full run starts three shards, each with its own ports, Neo4j database,
+Redis queue prefix and Next.js build directory. That is what lets them all run
+at once on one machine.
 
 **Configurable:**
 
 | Variable | Default | Note |
 |---|---|---|
-| `E2E_API_PORT` | `4080` | must not collide with `API_PORT` |
-| `E2E_WEB_PORT` | `4081` | must not collide with `PORT` |
-| `E2E_WORKER_HEALTH_PORT` | `4082` | reserved and freed; only bound if the app opts into `bootstrap({ worker: { healthCheckPort } })`, which the template does not |
-| `E2E_NEO4J_DATABASE` | `{{name}}test` | **dropped and recreated empty at the start of every run** |
-| `E2E_REDIS_QUEUE` | `{{name}}e2e` | must differ from `REDIS_QUEUE`; a shared prefix makes the two stacks consume each other's jobs |
+| `E2E_PORT_BASE` | `4800` | shard k uses the ports base + 10k (api), + 1 (web), + 2 (worker health, reserved and freed; only bound if the app opts into `bootstrap({ worker: { healthCheckPort } })`, which the template does not); the dashboard uses base + 94. Every app on one machine needs its own base |
+| `E2E_DB_PREFIX` | `{{name}}test` | shard 1's database; shard k appends k. **Dropped and recreated empty at the start of every run**; the runner refuses a prefix equal to `NEO4J_DATABASE` |
+| `E2E_QUEUE_PREFIX` | `{{name}}e2e` | shard 1's BullMQ prefix; shard k appends k. Must differ from `REDIS_QUEUE`; a shared prefix makes two stacks consume each other's jobs |
+| `E2E_SHARDS` | `3` | a scoped run (any argument) starts one stack unless the environment sets this |
+| `E2E_ALLOWED_HOSTS` | `api.stripe.com` | the hosts the api and worker may reach outside loopback; any other remote address fails the run |
 | `PUBLIC_HOSTNAME` | read from `.env` | the api host is derived as `api.<PUBLIC_HOSTNAME>` |
-| `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` | the administrator seeded by migration `20250901_004` | change only if you changed that migration |
+| `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` | the administrator seeded by migration `20250901_004` | read by the suite, not the runner; change only if you changed that migration |
 
 Connection details are deliberately **not** duplicated: the suite reads
 `NEO4J_URI`, `NEO4J_USER` and `NEO4J_PASSWORD` from the root `.env`, so it always
 talks to the same server the app does.
 
-**Set by the runner, documented but not configurable:** `NEO4J_DATABASE`,
+**Set by the runner, per shard, documented but not configurable:** the
+Playwright inputs `E2E_API_PORT`, `E2E_WEB_PORT`, `E2E_WORKER_HEALTH_PORT`,
+`E2E_PUBLIC_HOSTNAME` and `E2E_NEO4J_DATABASE`, and for the stack `NEO4J_DATABASE`,
 `REDIS_QUEUE`, `API_PORT`/`PORT`, `API_URL`/`API_INTERNAL_URL`/`NEXT_PUBLIC_API_URL`,
 `APP_URL`/`NEXT_PUBLIC_ADDRESS`, `CORS_ORIGINS` (the web host **and**
 `http://localhost:<port>`, because a service worker needs a secure context that a
 custom `/etc/hosts` name over plain HTTP is not), `RATE_LIMIT_ENABLED=false` (the
 login route's per-IP throttle cannot be raised by config, and a suite that logs
 in repeatedly otherwise 429s), `E2E_BUILD=true` (so `createNextConfig`, which `apps/web/next.config.js` calls, uses
-`distDir: ".next-e2e"` and never clobbers the dev server's `.next`) and
+`distDir: ".next-e2e"` and never clobbers the dev server's `.next`),
+`E2E_DIST_DIR` (shard k's own `.next-e2e-s<k>`, applied by `next.config.js`) and
 `E2E_INSECURE_COOKIES=true`.
 
 ## Where to look
@@ -480,7 +484,7 @@ in repeatedly otherwise 429s), `E2E_BUILD=true` (so `createNextConfig`, which `a
 | `apps/api/src/config/config.ts` | the three keys the app adds |
 | `apps/api/src/config/interfaces/config.interface.ts` | the extension point |
 | `.env.example` | the documented subset, grouped and commented per service |
-| `.env.e2e.example` | every variable the e2e runner reads, plus the ones it sets itself |
+| `.env.e2e.example` | every input the e2e runner reads, with its default |
 | `apps/web/src/config/middleware-env.ts` | the library-free `ENV` and the internal/public URL split |
 | `apps/web/src/config/instrumentation-env.ts` | the two fail-fast checks and four of the five `configure*` calls |
 | `apps/web/src/config/env.ts` | `configureI18n`, and the import every app module uses |

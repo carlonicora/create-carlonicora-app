@@ -172,7 +172,7 @@ package, and nothing else in the repository.
 | `apps/web/src/features/common/components/navigations/UserSidebarFooter.tsx` | `RoleId` |
 | `apps/web/src/features/common/components/containers/SettingsContainer.tsx` | `RoleId` |
 
-`apps/web/src/features/common/components/session/__tests__/requireAdministrator.test.ts`
+`apps/web/src/features/common/components/session/__tests__/requireAdministrator.spec.ts`
 mocks the package rather than importing it.
 
 Seven of the nine web files want only `RoleId`, and they want it for the same
@@ -215,18 +215,17 @@ dependency of one.
 
 ## Tests
 
-The package ships **no tests**, deliberately.
-`packages/shared/vitest.config.ts` sets `passWithNoTests: true` and explains why
-in a comment: a freshly scaffolded app has this package with no tests yet, and
-Vitest exits 1 on "No test files found" by default — which failed `pnpm test` at
-the shared package in every generated app before a single line was written.
-`apps/api` and `apps/web` set the same flag for the same reason (the web app
-now ships nine specs of its own; the API still ships none).
+The package ships one spec, for its slow-test reporter:
+`packages/shared/scripts/vitest-slow-tests.reporter.spec.ts` covers
+`packages/shared/vitest.slow-tests.reporter.ts`, the second entry of
+`reporters`, which lists every test over one second at the end of a run. No
+Vitest config in the repository lets an empty run pass, so an `include` that
+matches nothing fails `pnpm test` instead of reporting green with zero files;
+the reporter spec is what keeps a freshly scaffolded app's suite non-empty.
 
-`include` is `["src/**/*.test.ts"]` and the environment is `node`. Note the
-pattern: a file named `*.spec.ts` under `packages/shared/src` will never run.
-That differs from `apps/web/vitest.config.ts`, which matches both `.test` and
-`.spec`, so the two conventions are not interchangeable across the repository.
+`include` is `["src/**/*.spec.ts", "scripts/**/*.spec.ts"]` and the environment
+is `node`. Only `*.spec.*` runs anywhere in the repository: a file named
+`*.test.ts` is never collected, here or in the apps.
 
 ## Where to look
 
@@ -238,7 +237,7 @@ That differs from `apps/web/vitest.config.ts`, which matches both `.test` and
 | `packages/shared/src/const/system.roles.id.ts` | the two framework roles |
 | `packages/shared/tsup.config.ts` | the dual-format build and the `ignoreDeprecations` workaround |
 | `packages/shared/package.json` | the `exports` map and the two-script build |
-| `packages/shared/vitest.config.ts` | `passWithNoTests` and the comment explaining it |
+| `packages/shared/vitest.config.ts` | the `*.spec.ts` include and the slow-test reporter |
 | `tsconfig.base.json` | the `@{{name}}/shared` path mapping to `src` |
 | `apps/api/src/rbac/permissions.ts` | the largest consumer: the matrix keyed by `ModuleId` and `RoleId` |
 | `apps/web/src/config/instrumentation-env.ts` | `configureRoles(RoleId)` — how the web package learns the catalogue |

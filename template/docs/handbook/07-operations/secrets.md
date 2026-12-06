@@ -158,14 +158,12 @@ list.
 
 ## Files that must never be committed
 
-`.gitignore` ignores the environment files as a group and calls out two paths by
-name, with the reason attached to each.
+`.gitignore` ignores the environment files as a group (`.env` and every
+`.env*.local`) and calls out one path by name, with the reason attached. There
+is no separate e2e environment file: the e2e runner reads its inputs from the
+root `.env`, which the group already covers.
 
-The first is the e2e environment file, **.env.e2e**, described in `.gitignore`
-as a copy of `.env.e2e.example` that "carries database credentials and the
-seeded administrator's password — never commit it."
-
-The second is the Playwright storage-state directory, **playwright/.auth/**,
+That path is the Playwright storage-state directory, **playwright/.auth/**,
 which `.gitignore` introduces with: "storageState files: these hold LIVE session
 tokens for the seeded personas. Never commit them, never publish them, never
 attach one to a bug report." The rule covers **apps/web/playwright/.auth/** as

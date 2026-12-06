@@ -3,7 +3,7 @@ title: Frontend: Services
 section: 02-framework
 ---
 
-<!-- Copied verbatim from the nja plugin, skill nja-architecture, version 1.24.0, on 2026-10-22. Do not edit here; re-copy when the plugin updates. -->
+<!-- Copied verbatim from the nja plugin, skill nja-architecture, version 1.38.0, on 2026-12-06. Do not edit here; re-copy when the plugin updates. -->
 
 ---
 id: frontend-03-services
@@ -143,11 +143,14 @@ export class GalleryService extends AbstractService {
   static async findMany(params: {
     search?: string;
     fetchAll?: boolean;
+    /** JSON:API sort (`name`, `-updatedAt`), validated by the API. */
+    sort?: string;
   } = {}): Promise<GalleryInterface[]> {
     const endpoint = new EndpointCreator({ endpoint: Modules.Gallery });
 
     if (params.fetchAll) endpoint.addAdditionalParam("fetchAll", "true");
     if (params.search) endpoint.addAdditionalParam("search", params.search);
+    if (params.sort) endpoint.addAdditionalParam("sort", params.sort);
 
     return this.callApi({
       type: Modules.Gallery,

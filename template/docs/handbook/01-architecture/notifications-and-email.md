@@ -143,10 +143,8 @@ in `.env.example`, so a fresh app has push switched off.
 service worker, requests permission only when it has not already been decided,
 converts the base64url VAPID key to a `Uint8Array`, subscribes through
 `pushManager`, and posts the result to the API. It hashes the subscription into
-`sessionStorage` so a re-render does not re-register. It registers `/sw.js` in
-production and `/sw-dev.js` in development — the dev worker has no `fetch`
-handler, so it cannot cache stale bundler chunks, and both live at scope `/`, so
-the subscription is identical either way. It skips registration entirely for a
+`sessionStorage` so a re-render does not re-register. It registers `/sw.js` at
+scope `/` in every environment. It skips registration entirely for a
 platform administrator.
 
 **Subscription, API side.** `POST /push` (`PushController`, `JwtAuthGuard`, 204)
@@ -176,15 +174,16 @@ duplicates. It is not company-scoped, for the same reason.
 URLs, and a `410` often arrives in a worker with no CLS user, where a scoped
 `MATCH` would no-op and leave the dead row forever.
 
-**Receiving.** `apps/web/src/app/sw.ts` carries the three handlers. `push` shows
+**Receiving.** `apps/web/public/sw.js` (the library's standard worker, copied
+verbatim) carries the three handlers. `push` shows
 a notification with `data.title`, `data.message` and the 192-pixel icon from the web app
 manifest, stashing `data.url` on the notification.
 `notificationclick` focuses an existing window on that URL or opens one.
 `pushsubscriptionchange` re-subscribes with the old application server key and
 posts `PUSH_RESUBSCRIBED` to any open client, which re-registers it under the
 user's auth; without that handler the rotated endpoint dies silently and the API
-collects `410`s. `apps/web/public/sw-dev.js` carries the same handlers for
-development and must be kept in step.
+collects `410`s. The notification icon is `notificationIcon` in
+`apps/web/public/sw-config.js`.
 
 ## Outbound email
 
@@ -344,7 +343,7 @@ configures from `apps/api/src/main.ts`. The template ships it holding an empty
 | `packages/nestjs-neo4jsonapi/src/foundations/push/repositories/push.repository.ts` | the endpoint-keyed upsert and the unscoped delete |
 | `packages/nestjs-neo4jsonapi/src/foundations/push/services/push.service.ts` | VAPID activation, the send loop, 404/410 pruning |
 | `packages/nextjs-jsonapi/src/hooks/usePushNotifications.ts` | the browser subscription flow |
-| `apps/web/src/app/sw.ts` | `push`, `notificationclick`, `pushsubscriptionchange` |
+| `apps/web/public/sw.js` | `push`, `notificationclick`, `pushsubscriptionchange` |
 | `packages/nestjs-neo4jsonapi/src/core/email/services/email.service.ts` | template resolution, the three providers, `sendRendered` |
 | `packages/nestjs-neo4jsonapi/src/core/email/email.helpers.ts` | the three Handlebars helpers |
 | `packages/nestjs-neo4jsonapi/src/core/websocket/services/websocket.service.ts` | socket delivery and the Redis fan-out in worker mode |

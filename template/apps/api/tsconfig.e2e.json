@@ -1,0 +1,17 @@
+{
+  // Build config for the e2e stack (scripts/e2e.sh only).
+  //
+  // The runner builds the api ONCE per run into dist-e2e/ and starts every
+  // shard's api and worker from it with plain `node`. It never writes dist/ or
+  // dist-worker/, which belong to the dev watchers (nest-cli.json sets
+  // deleteOutDir, so sharing a directory deletes the other stack's build).
+  //
+  // incremental is off because deleteOutDir removes the output but not a
+  // tsbuildinfo kept outside it, and tsc then believes the build is current and
+  // emits nothing.
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "outDir": "./dist-e2e",
+    "incremental": false
+  }
+}

@@ -88,7 +88,7 @@ export default function SettingsContainer({ initialSection }: { initialSection: 
       section: Modules.Company.name,
       key: Modules.Company,
       group: companyGroup,
-      label: t(`entities.${Modules.Company.name}`, { count: 1 }),
+      label: t("entities.companies", { count: 1 }),
       visible: !isAdministrator && hasPermissionToModule({ module: Modules.Company, action: Action.Read }),
       content: (
         <CompanyContent
@@ -105,7 +105,7 @@ export default function SettingsContainer({ initialSection }: { initialSection: 
       section: Modules.User.name,
       key: Modules.User,
       group: companyGroup,
-      label: t(`entities.${Modules.User.name}`, { count: 2 }),
+      label: t("entities.users", { count: 2 }),
       visible: !isAdministrator && hasPermissionToModule({ module: Modules.User, action: Action.Read }),
       content: <AllUsersListContainer />,
     },
@@ -188,7 +188,7 @@ export default function SettingsContainer({ initialSection }: { initialSection: 
           title: { type: t(`common.settings`), element: activeLabel, functions: actionsBySection[section] },
         }}
       >
-        <RoundPageContainer layout="rail" tabs={tabs} onSectionChange={setSection} />
+        <RoundPageContainer testId="page-settings" layout="rail" tabs={tabs} onSectionChange={setSection} />
       </SharedProvider>
     </SettingsSectionActionsProvider>
   );

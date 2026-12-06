@@ -31,8 +31,9 @@ outside this repository is doing it.
 The one data-lifecycle script the repository does ship —
 `apps/web/tests/scripts/e2e-db.mjs` — does the opposite: its `recreate` command
 runs `DROP DATABASE ... IF EXISTS` followed by `CREATE DATABASE`. It is pointed
-at `E2E_NEO4J_DATABASE`, and `.env.e2e.example` says in so many words never to
-point that at a database you care about.
+at each e2e shard's database (`E2E_DB_PREFIX`, then the prefix plus the shard
+number), and `.env.e2e.example` says in so many words never to point that at a
+database you care about. The runner refuses a prefix equal to `NEO4J_DATABASE`.
 
 ## What each store holds
 

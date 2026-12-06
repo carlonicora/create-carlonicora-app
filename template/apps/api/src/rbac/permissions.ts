@@ -1,7 +1,7 @@
 // Auto-maintained by the RBAC UI. Edit via `pnpm dev` + UI, or by hand.
 
 import { RoleId, ModuleId } from "@{{name}}/shared";
-import { perm, defineRbac } from "@carlonicora/nestjs-neo4jsonapi";
+import { CoreModuleId, perm, defineRbac } from "@carlonicora/nestjs-neo4jsonapi";
 import { MODULE_USER_PATHS } from "../features/rbac/module-relationships.map";
 
 export const rbac = defineRbac<typeof MODULE_USER_PATHS>({
@@ -36,6 +36,11 @@ export const rbac = defineRbac<typeof MODULE_USER_PATHS>({
     [RoleId.Administrator]: perm.full,
   },
   [ModuleId.Company]: {
+    default: [perm.read],
+    [RoleId.CompanyAdministrator]: [perm.create, perm.update, perm.delete],
+    [RoleId.Administrator]: perm.full,
+  },
+  [CoreModuleId.Skill]: {
     default: [perm.read],
     [RoleId.CompanyAdministrator]: [perm.create, perm.update, perm.delete],
     [RoleId.Administrator]: perm.full,

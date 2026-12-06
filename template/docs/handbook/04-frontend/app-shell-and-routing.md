@@ -31,8 +31,7 @@ skeleton and the page skeleton — followed by the real sidebar and page as they
 | `apps/web/src/app/robots.ts` | `/robots.txt` | Allows `/`, disallows fifteen authenticated prefixes, and advertises two sitemaps |
 | `apps/web/src/app/sitemap.ts` | `/sitemap.xml` | Two entries only: `""` and `/help` |
 | `apps/web/src/app/help/sitemap.xml/route.ts` | `/help/sitemap.xml` | The database-driven help sitemap; outside `[locale]` because the proxy never rewrites a dotted path (see the help table below) |
-| `apps/web/src/app/sw.ts` | the Serwist service worker | Compiled by the route below, published at the public worker URL by a rewrite |
-| `apps/web/src/app/serwist/[path]/route.ts` | the built worker | `createSerwistRoute` needs a `[path]` segment, so it cannot live at a static route. It exports only `generateStaticParams` and `GET` |
+| `apps/web/src/app/offline-manifest.json/route.ts` | `/offline-manifest.json` | The build id and asset list the service worker precaches for the offline shell; read only once offline mode is on. Outside `[locale]` because the proxy never rewrites a dotted path |
 | `apps/web/src/app/globals.css` | the stylesheet | Imported by the root layout |
 
 Both `apps/web/src/app/robots.ts` and `apps/web/src/app/sitemap.ts` import `ENV` from `apps/web/src/config/middleware-env.ts`
@@ -198,7 +197,7 @@ stays out of every other page's bundle.
 | `/help/[mode]` | `apps/web/src/app/[locale]/(public-help)/help/[mode]/page.tsx` | The articles of one mode, ordered by `order`; unknown modes 404. `generateStaticParams` over `HELP_MODES` prerenders every mode |
 | `/help/[mode]/[slug]` | `apps/web/src/app/[locale]/(public-help)/help/[mode]/[slug]/page.tsx` | `HelpArticleBody` with previous/next siblings and related links, body through `BlockNoteViewerContainer` |
 | `/help/sitemap.xml` | `apps/web/src/app/help/sitemap.xml/route.ts` | Database-driven sitemap, XML-escaped, built per request after `connection()`. It sits outside `[locale]`: the proxy matcher skips any path with a dot, so nothing rewrites `/help/sitemap.xml` to a locale, and a route under `[locale]` would only answer at `/en/help/sitemap.xml`. `robots.ts` advertises `/help/sitemap.xml` |
-| `/offline` | `apps/web/src/app/[locale]/offline/page.tsx` | The PWA fallback document. Sits directly under `[locale]`, in no group |
+| `/offline` | `apps/web/src/app/[locale]/offline/page.tsx` | The offline shell: the "You are offline" page, or, once offline mode is on, the page the service worker caches and serves for a failed navigation. Sits directly under `[locale]`, in no group |
 
 All four help surfaces read through `apps/web/src/app/[locale]/(public-help)/help/_data/publicHowTo.ts`,
 which fetches with `cache: "help"`: `cachedServerGet` runs it under `"use cache"`,
@@ -266,13 +265,13 @@ The proxy is the login gate for the whole app: no layout checks the session any 
 It does seven things, in this order.
 
 **1. Public-path matching.** `PUBLIC_PATHS` lists what a visitor without a session may
-reach: `/` and `/home`, the eight `(auth)` prefixes (`/activation`, `/auth`,
-`/invitation`, `/login`, `/logout`, `/oauth`, `/register`, `/reset`), `/help` and
-`/offline`. `isPublicPath` matches `"/"` by equality and every other entry as itself or
+reach: `/` and `/home`, the nine `(auth)` prefixes (`/account/keep`, `/activation`,
+`/auth`, `/invitation`, `/login`, `/logout`, `/oauth`, `/register`, `/reset`), `/help`,
+`/offline` and `/session-renew`. `isPublicPath` matches `"/"` by equality and every other entry as itself or
 anything below it — prefix-matching `"/"` would make every path public. `/offline` is
 listed explicitly because it carries no dot and the matcher therefore does not skip it;
-an auth-gated `/offline` would precache a redirect and the offline page would never
-render.
+the service worker fetches the offline shell without a session to cache it, so an
+auth-gated `/offline` would cache a redirect and the shell would never render.
 
 **2. `stripLocalePrefix`.** Removes a leading locale segment, but only when the segment
 is a configured locale, and it accepts a bare locale (`/en` → `/`). A naive regex would
@@ -337,7 +336,6 @@ layout. The gates themselves are the subject of the access-control page in this 
 | `apps/web/src/app/[locale]/(main)/error.tsx` | Status parsing and the error cards |
 | `apps/web/src/i18n/request.ts` | How the locale is resolved without `setRequestLocale` |
 | `apps/web/src/app/robots.ts` | The disallow list to extend as routes are added |
-| `apps/web/src/app/serwist/[path]/route.ts` | Why the worker lives under a dynamic segment |
 | `apps/web/src/utils/metadata.ts` | The consumer of `x-full-url` |
 
 ## Gaps and drift

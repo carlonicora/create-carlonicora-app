@@ -40,25 +40,25 @@ The catalog is the single place a shared version is named. Every entry:
 | Package | Range | Why it is shared |
 |---|---|---|
 | `eslint` | `^9.39.5` | one ESLint across every lint task |
-| `@typescript-eslint/eslint-plugin` | `^8.68.0` | must stay on the same generation as `typescript-eslint` |
-| `@typescript-eslint/parser` | `^8.68.0` | same |
+| `@typescript-eslint/eslint-plugin` | `^8.71.1` | must stay on the same generation as `typescript-eslint` |
+| `@typescript-eslint/parser` | `^8.71.1` | same |
 | `eslint-config-prettier` | `^10.1.8` | shared lint config |
 | `eslint-plugin-prettier` | `^5.5.6` | shared lint config |
-| `vitest` | `^4.1.11` | one test runner across five projects |
-| `@vitest/coverage-v8` | `^4.1.11` | must match `vitest` |
-| `zod` | `^4.4.3` | schemas cross the api/shared/web boundary |
+| `vitest` | `^5.0.3` | one test runner across five projects |
+| `@vitest/coverage-v8` | `^5.0.3` | must match `vitest` |
+| `zod` | `^4.6.5` | schemas cross the api/shared/web boundary |
 | `react` | `19.3.0` | a second React copy breaks hooks |
 | `react-dom` | `19.3.0` | pinned with `react` |
 | `@types/react` | `19.3.0` | types must match the runtime |
 | `@types/react-dom` | `19.3.0` | same |
-| `react-hook-form` | `7.86.0` | form context is instance-scoped |
+| `react-hook-form` | `7.89.0` | form context is instance-scoped |
 | `next` | `16.4.0` | `next` is a peer of `next-intl`; see the override note below |
-| `@nestjs/common` | `^12.0.1` | DI identity depends on a single copy |
-| `@nestjs/core` | `^12.0.1` | same |
-| `@nestjs/config` | `^12.0.0` | same |
-| `@nestjs/platform-fastify` | `^12.0.1` | same |
-| `@nestjs/platform-socket.io` | `^12.0.1` | same |
-| `@nestjs/websockets` | `^12.0.1` | same |
+| `@nestjs/common` | `^12.1.2` | DI identity depends on a single copy |
+| `@nestjs/core` | `^12.1.2` | same |
+| `@nestjs/config` | `^12.0.1` | same |
+| `@nestjs/platform-fastify` | `^12.1.2` | same |
+| `@nestjs/platform-socket.io` | `^12.1.2` | same |
+| `@nestjs/websockets` | `^12.1.2` | same |
 
 The two submodules deliberately do **not** use `catalog:` references. They build
 and publish from their own repositories, where `pnpm-workspace.yaml` does not
@@ -89,10 +89,9 @@ stale literal silently resolves below a manifest's floor with no peer warning.
 
 ### `peerDependencyRules`
 
-`allowAny: [reflect-metadata]`, plus two targeted `allowedVersions` silences:
-`nestjs-redoc>@nestjs/swagger: '11'` (nestjs-redoc 2.x is unmaintained and still
-peers on `^5`) and `@nestjs/bullmq>bullmq: '6'` (the wrapper still peers on
-`^3||^4||^5`). Both are scoped to one dependency edge, not blanket rules.
+`allowAny: [reflect-metadata]`, plus one targeted `allowedVersions` silence:
+`@nestjs/bullmq>bullmq: '6'` (the wrapper still peers on `^3||^4||^5`). It is
+scoped to one dependency edge, not a blanket rule.
 
 ### `ignoredBuiltDependencies` and `allowBuilds`
 
@@ -150,8 +149,8 @@ development, the second in a production image where the package came from npm.
 ## The Turborepo pipeline
 
 `turbo.json` sets `cacheMaxAge: "7d"`, `cacheMaxSize: "10GB"`,
-`globalDependencies` of `**/.env.*local`, `.env` and `.env.e2e` (so editing
-either env file busts the whole cache), and a `globalEnv` of `NODE_ENV`, `PORT`,
+`globalDependencies` of `**/.env.*local` and `.env` (so editing the env file
+busts the whole cache), and a `globalEnv` of `NODE_ENV`, `PORT`,
 `API_PORT`, `API_URL`, `NEXT_PUBLIC_API_URL`.
 
 | Task | `dependsOn` | Outputs | Cached | Notes |

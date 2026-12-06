@@ -13,8 +13,11 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Inter is loaded by the root layout as a variable font exposed on <body> as
+     `--font-inter` (see app/[locale]/layout.tsx). The literal fallbacks cover the
+     first paint before the font loads. */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -51,6 +54,8 @@
   --radius-xl: calc(var(--radius) + 4px);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --radius: var(--radius);
   --shadow-opacity: var(--shadow-opacity);
 }
@@ -91,6 +96,8 @@
   --sidebar-ring: oklch(0.708 0 0);
   --warning: oklch(0.84 0.16 84);
   --warning-foreground: oklch(0.28 0.07 46);
+  --success: oklch(0.55 0.14 152);
+  --success-foreground: oklch(0.985 0 0);
   --radius: 0.6rem;
   --shadow-opacity: 0;
 }
@@ -130,12 +137,10 @@
   --sidebar-ring: oklch(0.439 0 0);
   --warning: oklch(0.41 0.11 46);
   --warning-foreground: oklch(0.99 0.02 95);
+  --success: oklch(0.76 0.15 152);
+  --success-foreground: oklch(0.26 0.05 152);
   --radius: 0.6rem;
   --shadow-opacity: 0;
-}
-
-:root {
-  font-size: 14px;
 }
 
 @layer base {
@@ -148,6 +153,38 @@
     overscroll-behavior-y: none;
     -webkit-overflow-scrolling: touch;
   }
+
+  /* Every scroll container in the app gets the same slim scrollbar: 6px,
+     trackless, border-coloured thumb. Declared on `*` rather than per call
+     site because scroll containers live all over the app AND inside
+     nextjs-jsonapi, where several components carry a `no-scrollbar` class that
+     nothing defines. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--border);
+    border-radius: 9999px;
+  }
+}
+
+/* BlockNote appends a portal element directly to document.body for floating UI
+   (toolbars, suggestion menus) and copies the BlockNoteView className onto it.
+   When that className carries padding, the empty portal sits below the viewport
+   and pushes the body taller than 100vh, breaking fixed-height page containers. */
+body > .bn-root:not(.bn-container) {
+  padding: 0 !important;
 }
 
 .BlockNoteView .bn-editor[contenteditable="false"] {
@@ -316,4 +353,43 @@
 
 .safe-area-right {
   padding-right: max(1rem, env(safe-area-inset-right, 1rem));
+}
+
+/* Article typography: map @tailwindcss/typography to the project design tokens
+   instead of its hardcoded gray scales. Both `--tw-prose-*` and
+   `--tw-prose-invert-*` point at tokens that already flip between :root and
+   .dark, so a single mapping works for both themes. */
+.prose {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-lead: var(--foreground);
+  --tw-prose-links: var(--primary);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: var(--muted-foreground);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: var(--foreground);
+  --tw-prose-quote-borders: var(--border);
+  --tw-prose-captions: var(--muted-foreground);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-pre-code: var(--foreground);
+  --tw-prose-pre-bg: var(--muted);
+  --tw-prose-th-borders: var(--border);
+  --tw-prose-td-borders: var(--border);
+  --tw-prose-invert-body: var(--foreground);
+  --tw-prose-invert-headings: var(--foreground);
+  --tw-prose-invert-lead: var(--foreground);
+  --tw-prose-invert-links: var(--primary);
+  --tw-prose-invert-bold: var(--foreground);
+  --tw-prose-invert-counters: var(--muted-foreground);
+  --tw-prose-invert-bullets: var(--muted-foreground);
+  --tw-prose-invert-hr: var(--border);
+  --tw-prose-invert-quotes: var(--foreground);
+  --tw-prose-invert-quote-borders: var(--border);
+  --tw-prose-invert-captions: var(--muted-foreground);
+  --tw-prose-invert-code: var(--foreground);
+  --tw-prose-invert-pre-code: var(--foreground);
+  --tw-prose-invert-pre-bg: var(--muted);
+  --tw-prose-invert-th-borders: var(--border);
+  --tw-prose-invert-td-borders: var(--border);
 }

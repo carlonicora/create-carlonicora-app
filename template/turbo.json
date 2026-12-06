@@ -4,8 +4,7 @@
   "cacheMaxSize": "10GB",
   "globalDependencies": [
     "**/.env.*local",
-    ".env",
-    ".env.e2e"
+    ".env"
   ],
   "globalEnv": [
     "NODE_ENV",

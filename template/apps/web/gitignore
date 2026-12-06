@@ -1,0 +1,2 @@
+# Offline mode: SQLite files copied from @carlonicora/nextjs-jsonapi on every dev/build (scripts/copy-offline-sqlite.mjs)
+/public/offline-sqlite/

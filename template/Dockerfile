@@ -28,10 +28,21 @@
 # =============================================================================
 # BASE STAGE - Common foundation for all services
 # =============================================================================
-FROM node:22-alpine AS base
+FROM node:24-alpine AS base
 
-# Install pnpm
-RUN corepack enable && corepack prepare pnpm@10.18.2 --activate
+# Install pnpm.
+# KEEP THIS VERSION IN SYNC WITH THE ROOT package.json "packageManager" FIELD, here and
+# in the other stages that repeat this line. Corepack obeys the manifest field over
+# whatever is activated here, so a mismatch does not pin anything — it silently downloads
+# the manifest's version at build AND at container start. A stale pin of pnpm@10 while the
+# manifest said 11 is how the pnpm 11 `verifyDepsBeforeRun` default reached a container
+# that was believed to be running pnpm 10 (see pnpm-workspace.yaml).
+RUN corepack enable && corepack prepare pnpm@12.21.0 --activate
+
+# onnxruntime-node's postinstall downloads CUDA libs from Microsoft's NuGet feed on
+# linux/x64. Every session runs on the CPU provider (bundled in the npm package), so the
+# download is dead weight and can time out the install. Inherited by every stage built on base.
+ENV ONNXRUNTIME_NODE_INSTALL=skip
 
 # Install build dependencies for native modules (required for sharp + webp)
 RUN apk add --no-cache python3 py3-pip make g++ cairo-dev jpeg-dev pango-dev giflib-dev libwebp-dev \
@@ -159,7 +170,7 @@ RUN pnpm --filter {{name}}-api build
 # fails with "ld-linux-x86-64.so.2: No such file" and the worker crashes on
 # boot. Any project enabling the ONNX/model-manager features (e.g. Silero VAD)
 # MUST run on a glibc-based runtime, so this template ships glibc by default.
-FROM node:22-bookworm-slim AS api-production
+FROM node:24-bookworm-slim AS api-production
 
 # Install runtime dependencies only (no build tools).
 # OCR (tesseract/graphicsmagick/ghostscript), image libs (cairo/jpeg/pango/etc),
@@ -170,7 +181,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libreoffice fonts-liberation fonts-dejavu \
     && rm -rf /var/lib/apt/lists/*
 
-RUN corepack enable && corepack prepare pnpm@10.18.2 --activate
+RUN corepack enable && corepack prepare pnpm@12.21.0 --activate
 
 WORKDIR /app
 ENV NODE_ENV=production
@@ -278,13 +289,13 @@ RUN pnpm --filter {{name}}-web build
 # =============================================================================
 # WEB PRODUCTION TARGET
 # =============================================================================
-FROM node:22-alpine AS web-production
+FROM node:24-alpine AS web-production
 
 # Install runtime dependencies for Next.js image optimization (sharp)
 RUN apk add --no-cache cairo jpeg pango giflib libwebp
 
 # Install pnpm for runtime scripts
-RUN corepack enable && corepack prepare pnpm@10.18.2 --activate
+RUN corepack enable && corepack prepare pnpm@12.21.0 --activate
 
 WORKDIR /app
 ENV NODE_ENV=production

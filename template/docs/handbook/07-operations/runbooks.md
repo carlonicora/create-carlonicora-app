@@ -102,22 +102,29 @@ triggering the build, stop the dev stack first.
 **Prerequisites:** Neo4j and Redis running, and hosts-file entries pointing
 `{{name}}.test` and `api.{{name}}.test` at `127.0.0.1`.
 
-1. Optionally copy `.env.e2e.example` to .env.e2e and adjust. The defaults work.
+1. Make sure this app has its own e2e port base: `E2E_PORT_BASE` in the root
+   .env (default 4800; every app on one machine needs its own). The other
+   inputs are listed in `.env.e2e.example`; copy a line into the root .env to
+   change it. The defaults work.
 2. Run the suite:
    ```bash
    pnpm test:e2e
    ```
-3. Watch the prefixed streams: `[packages]`, `[worker]`, `[api]`, `[web-build]`,
-   `[web]`. The `==> [e2e]` lines mark each phase. First runs take several
-   minutes; the workspace build is turbo-cached afterwards.
-4. The stack is torn down on exit, including on Ctrl+C.
+3. Watch the prefixed streams: `[packages]`, `[api-build]`, `[s<k>:web-build]`,
+   `[s<k>:worker]`, `[s<k>:api]`, `[s<k>:web]`, `[s<k>:pw]`, one set per shard.
+   The `==> [e2e]` lines mark each phase. First runs take several minutes; the
+   workspace build is turbo-cached afterwards.
+4. Every stack is torn down on exit, including on Ctrl+C.
 
-**Verify:** Playwright prints its summary and `scripts/e2e.sh` echoes
-`Playwright exited with code 0`.
+**Verify:** each shard prints its exit code under `per-shard results`, the
+network check prints `none: no stack reached a foreign address`, and
+`scripts/e2e.sh` echoes `Playwright exited with code 0` and exits 0. The merged
+HTML report is in the web app's `playwright-report` directory.
 
 ### Scope it to one spec
 
-Any argument is forwarded verbatim to `playwright test`:
+Any argument is forwarded verbatim to `playwright test`, and starts one stack
+instead of three:
 
 ```bash
 pnpm test:e2e tests/smoke/app.smoke.spec.ts   # one spec
@@ -130,10 +137,19 @@ run still seeds the database and logs in.
 
 ### If it fails to boot
 
-- `migrations not applied` — read the `[worker]` lines above it. The worker
-  applies the migrations and the runner polls for 90 seconds.
-- A port is held — the runner frees 4080, 4081 and 4082 on start and on
-  teardown. If one survives, free it by listener.
+- `migrations not applied` — read the `[s<k>:worker]` lines above it. The
+  worker applies the migrations and the runner polls for 180 seconds per shard.
+- `port … is held by pid …, which is not part of this checkout` — another
+  project, or a git worktree under **.claude/worktrees/**, is listening in this
+  app's e2e range. The runner never kills it. Wait for that run to finish, or
+  give this app another `E2E_PORT_BASE`.
+- A port of this checkout survives a hard kill — the runner frees its own
+  listeners on start and on teardown. If one survives, free it by listener.
+- `network check … FAILED` — an api or worker process reached an address
+  outside loopback that `E2E_ALLOWED_HOSTS` does not allow. The offending line
+  is printed; `.e2e/net-<k>.log` holds every sample. Point that service at a
+  local fake in the runner's `FAKE_ENV`, or add the host to `E2E_ALLOWED_HOSTS`
+  if reaching it is intended.
 - `apps/web/tests/README.md` is the suite's own documentation.
 
 ---
@@ -147,7 +163,8 @@ the test list before the stack finishes booting.
    ```bash
    pnpm e2e:dash
    ```
-2. Open `http://127.0.0.1:4084`. Override the port with `E2E_DASH_PORT`.
+2. Open `http://127.0.0.1:4894` (`E2E_PORT_BASE + 94`). Override the port with
+   `E2E_DASH_PORT`.
 3. Press **Run**. Two passes follow: `playwright test --list`, which needs no
    stack and takes a few seconds, paints every row as a pending semaphore; then
    `scripts/e2e.sh` runs for real. Its `==>` lines drive the boot strip and the
@@ -164,7 +181,7 @@ to the web app's `playwright-report` directory.
 The dashboard uses no pattern kill anywhere: every process it signals is a PID
 it spawned, a process group it created, or — only after a `SIGKILL` skipped
 `scripts/e2e.sh`'s own cleanup — whatever `lsof` reports as listening on one of
-those four ports.
+the shards' stack ports.
 
 Its pure parsers have their own tests: `pnpm e2e:dash:test`.
 
@@ -177,8 +194,9 @@ freshly migrated database without running the suite.
 
 `scripts/e2e.sh` does this on every run. Doing it by hand is for debugging.
 
-1. Confirm the target. The helper reads `E2E_NEO4J_DATABASE`, default
-   `{{name}}test`. It runs `DROP DATABASE ... IF EXISTS` followed by
+1. Confirm the target. The helper reads `E2E_NEO4J_DATABASE`, else
+   `E2E_DB_PREFIX`, default `{{name}}test` (shard 1). It runs
+   `DROP DATABASE ... IF EXISTS`, waits until the database is gone, then
    `CREATE DATABASE`. **Never point it at a database you care about.**
 2. Drop and recreate, empty:
    ```bash

@@ -230,9 +230,10 @@ and none in the production image if something ever did.
 
 ### The worker health port is reserved and never used
 
-`scripts/e2e.sh` frees port 4082 and `.env.e2e.example` declares
-`E2E_WORKER_HEALTH_PORT=4082`, but the worker exposes a health endpoint only
-when the app opts in through the bootstrap options, and the template does not.
+`scripts/e2e.sh` reserves and frees each shard's worker health port
+(`E2E_PORT_BASE` + 10k + 2, so 4812 for shard 1 by default) and passes it as
+`API_WORKER_HEALTH_PORT`, but the worker exposes a health endpoint only when the
+app opts in through the bootstrap options, and the template does not.
 
 *Consequence:* none today; a trap the day someone assumes the port answers.
 
@@ -628,33 +629,11 @@ in `packages/shared`.
 `packages/nextjs-jsonapi/CLAUDE.md` states two things a consuming app must add:
 the `--color-success` / `--color-success-foreground` tokens, and the base-layer
 `cursor: pointer` rule Tailwind v4 dropped from Preflight.
-`apps/web/src/app/globals.css` has neither, and nothing mounts
-`DirectionProvider`.
+`apps/web/src/app/globals.css` now defines the success tokens but still lacks
+the pointer rule, and nothing mounts `DirectionProvider`.
 
-*Consequence:* success-styled text compiles to no colour at all, raw buttons in
-package components show no pointer, and an RTL locale gets LTR-resolved popups.
-
-### The theme block maps the font tokens to variables nothing defines
-
-`apps/web/src/app/globals.css`'s `@theme inline` block sets
-`--font-sans: var(--font-geist-sans)` and `--font-mono: var(--font-geist-mono)`;
-neither Geist variable is defined anywhere in `apps/web/src`. The root layout
-loads Inter and sets `--font-sans` on the body itself. The same file carries a
-commented-out duplicate of its own `@layer base` block.
-
-*Consequence:* the token resolves to nothing, and the page renders in Inter only
-because the layout sets that variable a second time further down the cascade.
-
-### Two files know about an Italian locale that does not exist
-
-`apps/web/global.d.ts` does `import it from "./messages/it.json"` and derives
-`IntlMessages` from it, while `apps/web/messages/` holds
-`apps/web/messages/en.json` and nothing else.
-`apps/web/src/i18n/useDateFnsLocale.ts` maps both `en` and `it` to a `date-fns`
-locale, while `apps/web/src/i18n/routing.ts` declares only `en`.
-
-*Consequence:* message-key type checking is broken from the first scaffold, and
-both files must be edited for a real second locale.
+*Consequence:* raw buttons in package components show no pointer, and an RTL
+locale gets LTR-resolved popups.
 
 ### "This is Base UI, not Radix" — except for the two Radix packages still installed
 
@@ -796,26 +775,18 @@ operator with it.
 
 ## Tests
 
-### Two application suites are empty, and one of them targets a missing directory
+### Two application suites test only their reporter, and the api e2e config targets a missing directory
 
-`apps/api` and `packages/shared` ship zero test files, `apps/web` ships eight
-that cover only the application shell, and all three Vitest configs set
-`passWithNoTests: true`.
-`apps/api/vitest.e2e.config.ts` includes `test/**/*.e2e-spec.ts` against a
-directory `apps/api` does not have, with `testcontainers` and `supertest`
-installed for it.
+`apps/api` and `packages/shared` ship one spec each, for the slow-test
+reporter, and `apps/web` ships nine that cover only the application shell plus
+its reporter spec. `apps/api/vitest.e2e.config.ts` includes
+`test/**/*.e2e-spec.ts` against a directory `apps/api` does not have, with
+`testcontainers` and `supertest` installed for it.
 
-*Consequence:* "the tests pass" is true and means little; `pnpm test:e2e:api`
-is a no-op that reports success. Apart from the web shell specs, the only
-application coverage is the Playwright suite under `apps/web/tests/`.
-
-### `packages/shared` runs `*.test.ts` only
-
-`packages/shared/vitest.config.ts` includes `src/**/*.test.ts`; the other three
-app-side configs include both `*.test.*` and `*.spec.*`.
-
-*Consequence:* a spec-suffixed file added to the shared package never runs, and
-`passWithNoTests` means it never says so.
+*Consequence:* "the tests pass" is true and means little. `pnpm test:e2e:api`
+fails with "No test files found" until that directory has a spec. Apart from the
+web shell specs, the only application coverage is the Playwright suite under
+`apps/web/tests/`.
 
 ## Vocabulary from other applications
 

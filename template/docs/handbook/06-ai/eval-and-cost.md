@@ -182,9 +182,9 @@ point of this section.
   `QuestionSetLoader` to read.
 - **No cost test exists.** No script, no spec and no `package.json` command
   runs a sweep or asserts a cost.
-- **No spec exercises any AI path.** Neither app ships a single unit spec under
-  `src`, and every Vitest config sets `passWithNoTests: true`, so all three
-  suites pass on an empty run.
+- **No spec exercises any AI path.** The api ships no spec under `src` (its
+  only spec covers the slow-test reporter), and the web app's specs cover the
+  application shell.
 
 ### The shape of what to add
 

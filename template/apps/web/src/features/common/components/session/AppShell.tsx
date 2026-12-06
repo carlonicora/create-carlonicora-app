@@ -1,10 +1,13 @@
 import { ServerSession } from "@carlonicora/nextjs-jsonapi/server";
 
 import LayoutDetails from "@/features/common/components/details/LayoutDetails";
+import { LanguageSync } from "@/features/common/components/session/LanguageSync";
+import { OfflineModeRuntime } from "@/features/offline-mode/components/OfflineModeRuntime";
 import { OnboardingProviderWrapper } from "@/features/onboarding";
 import { PushNotificationProvider, RefreshUser, SidebarProvider } from "@carlonicora/nextjs-jsonapi/components";
 import {
   CurrentUserProvider,
+  DateLocaleProvider,
   NotificationContextProvider,
   SessionProvider,
   SocketProvider,
@@ -20,22 +23,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider session={session}>
       <ViewportProvider session={session}>
-        <SocketProvider session={session}>
-          <CurrentUserProvider>
-            <OnboardingProviderWrapper>
-              <PushNotificationProvider>
-                <NotificationContextProvider>
-                  <SidebarProvider session={session}>
-                    <RefreshUser />
-                    {/* TrialBlockingWrapper lives inside LayoutDetails, around the
-                        content column only, so its overlay never hides the frame. */}
-                    <LayoutDetails>{children}</LayoutDetails>
-                  </SidebarProvider>
-                </NotificationContextProvider>
-              </PushNotificationProvider>
-            </OnboardingProviderWrapper>
-          </CurrentUserProvider>
-        </SocketProvider>
+        <DateLocaleProvider session={session}>
+          <SocketProvider session={session}>
+            <CurrentUserProvider>
+              <OnboardingProviderWrapper>
+                <PushNotificationProvider>
+                  <NotificationContextProvider>
+                    <SidebarProvider session={session}>
+                      <RefreshUser />
+                      <LanguageSync />
+                      <OfflineModeRuntime />
+                      {/* TrialBlockingWrapper and the mobile bottom bar's items
+                          (AppMobileNavigation) live inside LayoutDetails, around
+                          the content column only. */}
+                      <LayoutDetails>{children}</LayoutDetails>
+                    </SidebarProvider>
+                  </NotificationContextProvider>
+                </PushNotificationProvider>
+              </OnboardingProviderWrapper>
+            </CurrentUserProvider>
+          </SocketProvider>
+        </DateLocaleProvider>
       </ViewportProvider>
     </SessionProvider>
   );

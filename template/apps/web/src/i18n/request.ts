@@ -1,3 +1,5 @@
+import libraryEn from "@carlonicora/nextjs-jsonapi/messages/en.json";
+import { mergeMessages } from "@carlonicora/nextjs-jsonapi/core";
 import { hasLocale } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
 import en from "../../messages/en.json";
@@ -19,7 +21,9 @@ import { routing } from "./routing";
  * again. Adding a locale means adding it to MESSAGES below, not reaching back
  * for a template literal.
  */
-const MESSAGES = { en } satisfies Record<(typeof routing.locales)[number], unknown>;
+const MESSAGES = {
+  en: mergeMessages(libraryEn, en),
+} satisfies Record<(typeof routing.locales)[number], unknown>;
 
 /**
  * Locale resolution order: an explicit override (`getTranslations({ locale })`),

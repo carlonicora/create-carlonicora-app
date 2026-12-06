@@ -149,7 +149,7 @@ Prettier the only formatter, and turns off ESLint-on-save.
 | `tsconfig.base.json` | The compiler options every project extends, plus the `@{{name}}/shared` path mapping. |
 | `versions.production.json` | The npm versions of the two framework packages that the production image installs. |
 | `.env.example` | Every environment variable, grouped by subsystem, with the service each belongs to. |
-| `.env.e2e.example` | Every variable `scripts/e2e.sh` reads, and the ones it sets itself. |
+| `.env.e2e.example` | Every input `scripts/e2e.sh` reads, commented, with its default. The values themselves go in the root `.env`. |
 | `.gitignore` | What never enters the repository. |
 | `.gitmodules` | The two submodule declarations. |
 | `.gitattributes` | One merge-driver attribute. |
@@ -186,15 +186,17 @@ several of them hold live credentials.
 | **node_modules/** | Dependencies. Reproduced from the lockfile. |
 | **dist/** | Compiled output for the API and the packages. |
 | **dist-worker/** | The worker's own compiled output. `apps/api/tsconfig.worker.json` sets a separate `outDir` so an API build and a worker build cannot overwrite each other. |
+| **dist-e2e/** | The e2e runner's API build (`apps/api/tsconfig.e2e.json`), built once per run and shared by every shard's API and worker. |
 | **.next/** | The web app's development and production build. Shared by `next dev` and `next build`, which is why a build taken while a dev server runs makes every route 404. |
-| **.next-e2e/** | The end-to-end stack's build. `createNextConfig`, which `apps/web/next.config.js` calls, switches to it when `E2E_BUILD` is set, so an e2e run never clobbers the dev server's build. |
+| **.next-e2e/**, **.next-e2e-s\*/** | The end-to-end stacks' web builds, one per shard. `createNextConfig`, which `apps/web/next.config.js` calls, switches to `.next-e2e` when `E2E_BUILD` is set, and `next.config.js` names the other shards' directories from `E2E_DIST_DIR`, so an e2e run never clobbers the dev server's build. |
+| **/.e2e/** | The e2e runner's run directory: the worker's working directory, each shard's Playwright working directory and blob report, and the memory and network logs. |
 | **.turbo/** | Turborepo's task cache. |
 | **coverage/**, **\*.lcov** | Coverage reports. |
 | **playwright-report/**, **test-results/** | Playwright's report and per-test artefacts. |
 | **playwright/.auth/** | Playwright storage-state files. These hold live session tokens for the seeded personas — never commit one, never attach one to a bug report. |
 | **.worktrees/**, **.claude/worktrees/** | Git worktrees, including the ones the agent hook creates. Ignored so a worktree nested inside the checkout is not committed into it. |
 | **apps/api/.llm-dumps/** | Raw LLM request and response dumps, written only when the dump variable is set. They contain whole prompts. |
-| **.env**, **.env.e2e**, **\*.local** | The real environment files. The e2e one carries database credentials and the seeded administrator's password. |
+| **.env**, **\*.local** | The real environment files. `.env` also carries the e2e runner's inputs. |
 | **.core-update-manifest.json** | Bookkeeping for the core-update workflow. |
 | **logs**, **\*.log** | Log files written when file logging is enabled. |
 | **.playwright-cli/**, **.superpowers/** | Scratch directories for the browser-driving skill and for brainstorming notes. |

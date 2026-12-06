@@ -77,7 +77,8 @@ longer calls `setRequestLocale`; it declares `generateStaticParams` over
    `satisfies` constraint makes a missing key a compile error, which is the point.
 3. `apps/web/messages/` — the message file itself.
 
-Plus `apps/web/src/i18n/useDateFnsLocale.ts` if the new locale needs date formatting, and
+Plus `SUPPORTED_LANGUAGES` in `packages/shared`, `apps/web/src/i18n/dateFnsLocale.ts` if the new
+locale needs date formatting, and
 a `dir` decision if it is right-to-left.
 
 ## What is in the message file
@@ -271,7 +272,9 @@ right-to-left locale is added.
 
 Two layers.
 
-`apps/web/src/i18n/useDateFnsLocale.ts` maps a locale code onto a `date-fns` locale and is
+`apps/web/src/i18n/useDateFnsLocale.ts` takes the date locale from the library's
+`DateLocaleProvider` (the browser's regional format when its language matches the app's),
+maps it onto a `date-fns` locale through `apps/web/src/i18n/dateFnsLocale.ts`, and is
 injected into the package through `configureI18n`. The package's calendar and date pickers
 call `useI18nDateFnsLocale()` to get it.
 
@@ -298,6 +301,7 @@ hard-coded to `en-US`.
 | `apps/web/src/i18n/request.ts` | The static-import rule, and the locale resolution order |
 | `apps/web/src/i18n/useDateFnsLocale.ts` | The date-fns locale injection |
 | `apps/web/messages/en.json` | Every key, and the `features` block to prune |
+| `apps/web/global.d.ts`, `apps/web/src/i18n/messages.types.ts` | `t()` keys type-checked against the library's and the app's `en.json` together (next-intl `AppConfig`); `EntityName` for runtime module names checked with `t.has` |
 | `apps/web/scripts/validate-translations.mjs` | What is scanned, skipped and how namespaces resolve |
 | `apps/web/package.json` | `lint` running the validator |
 | `apps/web/src/config/env.ts` | `configureI18n` and what it injects |
@@ -307,15 +311,6 @@ hard-coded to `en-US`.
 
 ## Gaps and drift
 
-- **`apps/web/global.d.ts` imports a message file that does not exist.** It does
-  `import it from "./messages/it.json"` and derives `IntlMessages` from it, while
-  `apps/web/messages` contains only the English file. Message-key type checking is therefore
-  broken from the moment an app is scaffolded — though `apps/web/tsconfig.json` sets
-  `strict: false` and `"typecheck": "eslint ."`, so nothing surfaces it.
-- **`apps/web/src/i18n/useDateFnsLocale.ts` maps a locale that is not configured.** It
-  registers `en` and `it`, importing `it` from `date-fns/locale`, while
-  `apps/web/src/i18n/routing.ts` declares only `en`. The `it` branch is unreachable and
-  the import is dead weight in the bundle.
 - The `features` namespace — 3,387 of 4,408 keys — is read by nothing in the template.
 - `apps/web/src/utils/metadata.ts` hard-codes `alternates.languages` to `{ en: "/en" }`;
   adding a locale means editing it too.

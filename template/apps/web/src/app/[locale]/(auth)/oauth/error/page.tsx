@@ -29,6 +29,12 @@ const KNOWN_ERROR_CODES = [
   "registration_disabled",
 ] as const;
 
+type KnownErrorCode = (typeof KNOWN_ERROR_CODES)[number];
+
+function isKnownErrorCode(code: string): code is KnownErrorCode {
+  return (KNOWN_ERROR_CODES as readonly string[]).includes(code);
+}
+
 /**
  * OAuth Error Page
  *
@@ -45,8 +51,7 @@ export default function OAuthErrorPage() {
   const errorCode = searchParams.get("error") || "unknown";
   const errorDescription = searchParams.get("error_description");
 
-  const isKnownError = KNOWN_ERROR_CODES.includes(errorCode as (typeof KNOWN_ERROR_CODES)[number]);
-  const errorKey = isKnownError ? errorCode : "default";
+  const errorKey: KnownErrorCode | "default" = isKnownErrorCode(errorCode) ? errorCode : "default";
 
   const title = t(`oauth.errors.${errorKey}.title`);
   const description = errorDescription || t(`oauth.errors.${errorKey}.description`);

@@ -1,7 +1,8 @@
-import it from "./messages/it.json";
+import type { AppMessages } from "./src/i18n/messages.types";
 
-type Messages = typeof it;
-
-declare global {
-  interface IntlMessages extends Messages {}
+// next-intl 4 reads message types from AppConfig.
+declare module "next-intl" {
+  interface AppConfig {
+    Messages: AppMessages;
+  }
 }

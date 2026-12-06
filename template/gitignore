@@ -15,12 +15,17 @@ coverage/
 dist/
 # The API worker compiles with tsconfig.worker.json (outDir ./dist-worker)
 dist-worker/
+# The e2e runner builds the api with tsconfig.e2e.json (outDir ./dist-e2e)
+dist-e2e/
 build/
 out/
 .next/
-# The e2e stack's build output (next.config.js sets distDir when E2E_BUILD=true,
-# so an e2e run never clobbers the dev server's .next).
+# The e2e stacks' build output (next.config.js sets distDir when E2E_BUILD=true,
+# so an e2e run never clobbers the dev server's .next): shard 1, then shard k.
 .next-e2e/
+.next-e2e-s*/
+# The e2e runner's run directory (worker cwd, per-shard Playwright cwd, logs).
+/.e2e/
 *.tsbuildinfo
 next-env.d.ts
 
@@ -38,9 +43,6 @@ apps/api/.llm-dumps/
 
 # Environment variables
 .env
-# Local overrides for the e2e stack (copy of env.e2e.example). Carries database
-# credentials and the seeded administrator's password — never commit it.
-.env.e2e
 .env.local
 .env.development.local
 .env.test.local
@@ -70,8 +72,7 @@ playwright-report/
 playwright/.cache/
 # storageState files: these hold LIVE session tokens for the seeded personas.
 # Never commit them, never publish them, never attach one to a bug report.
-playwright/.auth/
-apps/web/playwright/.auth/
+**/playwright/.auth/
 test-results/
 
 # Debug
@@ -109,6 +110,9 @@ REST.http
 
 # Git worktrees
 .worktrees/
+# Claude Code git worktrees. These are nested checkouts with their own .git,
+# so `git add -A` stages them as embedded-repo gitlinks pointing at local-only
+# branches — clones resolve those to empty, broken directories.
 .claude/worktrees/
 
 # Core update workflow

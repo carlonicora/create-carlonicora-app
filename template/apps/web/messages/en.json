@@ -8,7 +8,8 @@
     },
     "sideNav": {
       "filterPlaceholder": "Filter docs…",
-      "noMatches": "No matching docs"
+      "noMatches": "No matching docs",
+      "label": "Help navigation"
     },
     "article": {
       "lastUpdated": "Last updated {date}",
@@ -51,7 +52,8 @@
       "search": "Search docs…",
       "openApp": "Open app",
       "login": "Log in"
-    }
+    },
+    "title": "Help"
   },
   "ui": {
     "buttons": {
@@ -119,7 +121,8 @@
       "placeholder_global": "Search...",
       "recent_searches": "Recent Searches",
       "use_value": "Use \"{value}\"",
-      "all_types": "All"
+      "all_types": "All",
+      "no_results_found": "No results found."
     },
     "processing": {
       "loading": "Loading queue...",
@@ -128,10 +131,48 @@
     "labels": {
       "pick_a_date": "Pick a date",
       "images": "Images",
-      "accepted_file_types": "Accepted file types"
+      "accepted_file_types": "Accepted file types",
+      "details": "Details",
+      "hide": "Hide",
+      "show": "Show",
+      "details_fallback": "details",
+      "file_holder": "content file holder",
+      "remove_file": "Remove file",
+      "toggle_menu": "Toggle menu",
+      "more": "More",
+      "toggle_sidebar": "Toggle sidebar",
+      "primary_navigation": "Primary",
+      "select_row": "Select row",
+      "close": "Close",
+      "loading": "Loading",
+      "previous_slide": "Previous slide",
+      "next_slide": "Next slide",
+      "sidebar": "Sidebar",
+      "sidebar_description": "Displays the mobile sidebar.",
+      "select_options": "Select options",
+      "searching": "Searching...",
+      "select_all": "(Select All)",
+      "more_count": "+{count} more",
+      "create_option": "Create \"{value}\""
     },
     "empty_states": {
       "no_results": "No results."
+    },
+    "editor": {
+      "ai": {
+        "improve_writing": "Improve Writing",
+        "fix_spelling": "Fix Spelling",
+        "translate": "Translate…",
+        "translate_prefill": "Translate to ",
+        "simplify": "Simplify",
+        "generate_from_template": "Generate from Template",
+        "suggest_impression": "Suggest impression"
+      },
+      "accept_change": "Accept change",
+      "reject_change": "Reject change"
+    },
+    "fields": {
+      "related": "Related"
     }
   },
   "filters": {
@@ -144,8 +185,7 @@
   "common": {
     "language": "Language",
     "languages": {
-      "en": "🇬🇧 English",
-      "it": "🇮🇹 Italiano"
+      "en": "🇬🇧 English"
     },
     "open": "Open",
     "version_display": "{{name}} Version",
@@ -253,7 +293,8 @@
       "label": "Associate {source} with {destination}",
       "description": "Select {source} to associate with {destination} {destination_name}",
       "success": "Successfully associated {source_name} with {destination_name}",
-      "success_level": "Successfully associated {source_name} with {destination_name} at level {level}"
+      "success_level": "Successfully associated {source_name} with {destination_name} at level {level}",
+      "join": "Join"
     },
     "lists": {
       "empty_search": " Try adjusting your search."
@@ -313,7 +354,10 @@
       "failed": "Operation failed",
       "copy_failed": "Failed to copy to clipboard",
       "unknown": "Unknown error",
-      "title": "Error"
+      "title": "Error",
+      "unauthorised": "Unauthorised",
+      "unauthorised_description": "We are sorry, but you are not allowed to access this content.",
+      "file_too_many": "Too many files. Only {max} allowed."
     },
     "hide_password": "Hide Password",
     "home": "Dashboard",
@@ -351,7 +395,16 @@
     "no_items": "No items yet",
     "item_count": "{count, plural, =1 {# item} other {# items}}",
     "hours": "Hours",
-    "minutes": "Minutes"
+    "minutes": "Minutes",
+    "fontSize": {
+      "label": "Text Size",
+      "decrease": "Decrease text size",
+      "increase": "Increase text size"
+    },
+    "mobileNavigation": {
+      "menu": "Menu",
+      "account": "Account"
+    }
   },
   "tour": {
     "next": "Next",
@@ -616,6 +669,298 @@
       "available_extra": "Extra tokens available",
       "purchase_extra": "Purchase Extra Tokens",
       "upgrade_plan": "Upgrade plan"
+    },
+    "ui": {
+      "cards": {
+        "usage": {
+          "title": "Usage This Month",
+          "no_meters": "No meters",
+          "no_meters_description": "No usage meters are configured",
+          "units": "{value} units",
+          "across_meters": "Across {count} meters"
+        },
+        "view_details": "View details",
+        "customer": {
+          "title": "Billing Account",
+          "not_set_up": "Not set up",
+          "not_set_up_description": "Billing account will be created when you subscribe",
+          "credit_balance": "Credit Balance:",
+          "manage_portal": "Manage in Stripe Portal"
+        },
+        "invoices": {
+          "title": "Recent Invoices",
+          "empty_description": "Invoices will appear after your first billing cycle",
+          "invoice_from": "Invoice from {date}",
+          "paid_count": "{count} paid",
+          "open_count": "{count} open"
+        },
+        "view_all": "View all",
+        "payment_method": {
+          "empty_title": "No payment method",
+          "empty_description": "Add a card to enable subscriptions",
+          "add_card": "Add Card",
+          "more_cards": "+{count} more card(s)",
+          "more_methods": "+{count} more method(s)"
+        },
+        "subscriptions": {
+          "empty_title": "No active plan",
+          "empty_description": "Subscribe to get started",
+          "view_plans": "View Plans",
+          "fallback_name": "Subscription",
+          "canceling": "Canceling",
+          "ends_on": "Ends on {date}",
+          "cancels_on": "Cancels on {date}",
+          "renews_on": "Renews on {date}",
+          "more": "+{count} more subscription(s)"
+        }
+      },
+      "invoices": {
+        "empty_title": "No invoices yet",
+        "filter_all": "All",
+        "loading": "Loading invoices...",
+        "empty_description": "Invoices will appear here after your first billing cycle"
+      },
+      "payment_method": {
+        "title": "Payment Method",
+        "expires": "Expires {date}"
+      },
+      "subscriptions": {
+        "title": "Subscriptions",
+        "loading": "Loading subscriptions...",
+        "purchase_addons": "Purchase Add-ons",
+        "subscribe": "Subscribe to a Plan",
+        "empty_title": "No Active Subscriptions",
+        "empty_description": "Choose a subscription plan to get started with our services."
+      },
+      "dashboard": {
+        "modal": {
+          "subscriptions": "Manage Subscriptions",
+          "invoices": "Invoice History"
+        },
+        "setup_title": "Set Up Billing",
+        "setup_description": "Your company doesn't have a billing account yet. Set one up to manage subscriptions, payment methods, and view invoices.",
+        "setting_up": "Setting up...",
+        "setup_button": "Set Up Billing Account",
+        "errors": {
+          "load_customer": "Failed to load billing account",
+          "load_subscriptions": "Failed to load subscriptions",
+          "load_payment_methods": "Failed to load payment methods",
+          "load_invoices": "Failed to load invoices",
+          "setup": "Failed to set up billing",
+          "load_usage": "Failed to load usage data"
+        }
+      },
+      "payment_methods": {
+        "title": "Payment Methods",
+        "add": "Add Payment Method",
+        "loading": "Loading payment methods...",
+        "empty_title": "No payment methods",
+        "empty_description": "Add a payment method to enable subscriptions and secure checkout.",
+        "add_first": "Add Your First Card",
+        "default": "Default",
+        "set_default": "Set as Default",
+        "remove_title": "Remove Payment Method",
+        "remove_description": "Are you sure you want to remove this payment method? This action cannot be undone.",
+        "remove_default_warning": "This is your default payment method.",
+        "removing": "Removing...",
+        "add_description": "Add a new payment method to your account. Your card information is securely processed by Stripe."
+      },
+      "usage": {
+        "title": "Usage Tracking",
+        "loading": "Loading usage data...",
+        "empty_title": "No usage meters configured",
+        "empty_description": "Usage tracking will appear here when you have metered subscriptions with configured meters.",
+        "of_limit_used": "of {limit} used",
+        "percent_used": "{value}% used",
+        "no_limit": "No limit set",
+        "period": "Period: {start} - {end}",
+        "history_empty": "No usage history available.",
+        "history_title": "Usage History"
+      },
+      "interval": {
+        "one_time": "one-time",
+        "per_day": "/day",
+        "per_week": "/week",
+        "per_month": "/month",
+        "per_year": "/year",
+        "per_days": "/{count} days",
+        "per_weeks": "/{count} weeks",
+        "per_months": "/{count} months",
+        "per_years": "/{count} years"
+      },
+      "not_available": "N/A",
+      "invalid_date": "Invalid Date",
+      "alert": {
+        "payment_failed_title": "Payment Failed",
+        "payment_failed_description": "Your last payment failed. Please update your payment method to avoid service interruption.",
+        "update_payment_method": "Update Payment Method",
+        "trial_ending_title": "Trial Ending Soon",
+        "trial_ending_description": "Your trial ends in {count} {count, plural, one {day} other {days}}. Add a payment method to continue your subscription."
+      },
+      "payment_form": {
+        "errors": {
+          "init": "Failed to initialize payment form. Please try again.",
+          "add": "Failed to add payment method. Please check your card details.",
+          "unexpected": "An unexpected error occurred. Please try again."
+        },
+        "loading": "Loading payment form...",
+        "set_default": "Set as default payment method"
+      },
+      "wizard": {
+        "review": {
+          "processing": "Processing...",
+          "percent_off": "{value}% off",
+          "amount_off": "{amount} off",
+          "selected_plan": "Selected Plan",
+          "no_plan": "No plan selected. Please go back and select a plan.",
+          "interval_one_time": "one-time",
+          "interval_yearly": "yearly",
+          "interval_monthly": "monthly",
+          "trial_upgrade": "Trial Upgrade",
+          "proration_summary": "Proration Summary",
+          "trial_upgrade_description": "Your trial will end immediately and you will be charged the full price.",
+          "proration_description": "Your next charge will be adjusted to account for the plan change.",
+          "charge_now": "Amount to charge now:",
+          "due_now": "Amount due now:",
+          "promotion_code": "Promotion Code",
+          "payment_on_file": "A payment method is on file",
+          "no_payment_on_file": "No payment method on file",
+          "confirm_change": "Confirm Plan Change",
+          "subscribe_now": "Subscribe Now"
+        },
+        "steps": {
+          "select_plan": "Select Plan",
+          "review": "Review",
+          "payment": "Payment"
+        },
+        "change_title": "Change Subscription Plan",
+        "change_description": "Select a new plan for your subscription",
+        "addons_description": "Select one-time products to purchase",
+        "subscribe_description": "Choose a subscription plan to get started",
+        "payment_description": "Enter your card details to complete your subscription",
+        "next_review": "Next: Review",
+        "back": "Back",
+        "errors": {
+          "payment_method_required": "A payment method is required to upgrade from your trial.",
+          "prepare_review": "Failed to prepare review",
+          "already_subscribed": "You already have an active subscription. Please change your existing plan instead.",
+          "process_subscription": "Failed to process subscription",
+          "invalid_promo_code": "Invalid promotion code",
+          "validate_promo_code": "Failed to validate promotion code",
+          "discount_sold_out": "This discount is no longer available. Please try again without it or contact support."
+        }
+      },
+      "invoice_status": {
+        "paid": "Paid",
+        "open": "Open",
+        "void": "Void",
+        "uncollectible": "Uncollectible",
+        "draft": "Draft"
+      },
+      "invoice": {
+        "title": "Invoice {number}",
+        "billing_period": "Billing Period:",
+        "due_date": "Due Date:",
+        "paid_date": "Paid Date:",
+        "attempt_count": "Attempt Count:",
+        "line_items": "Line Items",
+        "subtotal": "Subtotal:",
+        "tax": "Tax:",
+        "total": "Total:",
+        "amount_paid": "Amount Paid:",
+        "amount_due": "Amount Due:",
+        "download_pdf": "Download PDF",
+        "retry_payment": "Retry Payment",
+        "view_in_stripe": "View in Stripe"
+      },
+      "labels": {
+        "status": "Status:",
+        "plan": "Plan:"
+      },
+      "columns": {
+        "description": "Description",
+        "amount": "Amount",
+        "invoice_number": "Invoice #",
+        "date": "Date",
+        "status": "Status",
+        "period": "Period",
+        "plan": "Plan",
+        "actions": "Actions",
+        "date_time": "Date & Time",
+        "meter_event": "Meter Event",
+        "quantity": "Quantity",
+        "event_id": "Event ID"
+      },
+      "promo_code": {
+        "duration_forever": "Applied to all payments",
+        "duration_once": "Applied to first payment only",
+        "duration_repeating": "Applied for {months} months",
+        "placeholder": "Enter promo code",
+        "apply": "Apply"
+      },
+      "subscription": {
+        "details_title": "Subscription Details",
+        "details_description": "View and manage your subscription",
+        "billing_amount": "Billing Amount:",
+        "current_period": "Current Period:",
+        "trial_ends": "Trial Ends:",
+        "cancel_at_period_end": "This subscription will be canceled at the end of the current period on {date}.",
+        "change_plan": "Change Plan",
+        "pausing": "Pausing...",
+        "pause": "Pause",
+        "resuming": "Resuming...",
+        "resume": "Resume",
+        "manage_portal": "Manage via Portal",
+        "cancel": {
+          "title": "Cancel Subscription",
+          "description": "Are you sure you want to cancel this subscription? This action cannot be undone.",
+          "remains_active": "Your subscription will remain active until {date}. You can continue using the service until then.",
+          "reason": "Reason (Optional)",
+          "reason_placeholder": "Let us know why you're canceling...",
+          "keep": "Keep Subscription",
+          "canceling": "Canceling...",
+          "confirm": "Confirm Cancellation"
+        },
+        "upgrade": "Upgrade"
+      },
+      "pricing": {
+        "standard": "Standard",
+        "card_aria": "{description} plan at {price} {interval}",
+        "current": "Current",
+        "current_plan": "Current Plan",
+        "selected": "Selected",
+        "no_plans": "No plans available",
+        "options_aria": "Pricing options for {name}"
+      },
+      "proration": {
+        "title": "Proration Breakdown",
+        "net_due_today": "Net Due Today",
+        "next_invoice": "Next invoice on {date} for {amount}"
+      },
+      "confirmation": {
+        "title": "Confirm Your Subscription",
+        "subscribe": "Subscribe"
+      },
+      "payment_confirm": {
+        "errors": {
+          "not_initialized": "Payment system not initialized. Please refresh the page and try again.",
+          "missing_details": "Payment confirmation failed. Missing payment details.",
+          "failed": "Payment confirmation failed. Please try again.",
+          "requires_action": "Additional authentication required. Please complete the verification.",
+          "not_completed": "Payment could not be completed. Please try again.",
+          "unexpected": "An unexpected error occurred during payment confirmation."
+        }
+      },
+      "subscription_status": {
+        "active": "Active",
+        "trialing": "Trial",
+        "past_due": "Past Due",
+        "canceled": "Canceled",
+        "paused": "Paused",
+        "unpaid": "Unpaid",
+        "incomplete": "Incomplete",
+        "incomplete_expired": "Expired"
+      }
     }
   },
   "rbac": {
@@ -636,7 +981,15 @@
     "loading_error": "Error loading RBAC configuration",
     "select_module_prompt": "Select a module from the list on the left",
     "select_role_prompt": "Select a role from the list on the left",
-    "module": "Module"
+    "module": "Module",
+    "saved_to": "Saved to {path}",
+    "save_to_file": "Save to permissions.ts",
+    "actions": {
+      "create": "Create",
+      "delete": "Delete",
+      "read": "Read",
+      "update": "Update"
+    }
   },
   "auth": {
     "accept_invitation": "Accept Invitation",
@@ -651,7 +1004,9 @@
       "logout": "Logout",
       "or": "or continue with",
       "register": "Register",
-      "reset_password": "Reset Password"
+      "reset_password": "Reset Password",
+      "sign_in_with_google": "Sign in with Google",
+      "login_with_discord": "Login with Discord"
     },
     "errors": {
       "activating_account": "An error occurred while activating your account.",
@@ -667,7 +1022,8 @@
         "error": "Password retype is required",
         "error_not_match": "Passwords do not match",
         "label": "Repeat Password",
-        "placeholder": "Repeat Password"
+        "placeholder": "Repeat Password",
+        "retype_label": "Retype Password"
       }
     },
     "login_description": "Login to {{name}}",
@@ -689,7 +1045,10 @@
       "marketing_description": "You can unsubscribe at any time",
       "consent_page_title": "Almost there!",
       "consent_page_description": "Please review and accept our terms to complete your registration",
-      "complete_registration": "Complete Registration"
+      "complete_registration": "Complete Registration",
+      "consent_expired": "This sign-in has expired. Start again from the sign-in page.",
+      "email_in_use": "This email already has an account. Sign in with it.",
+      "signed_in_as": "Signed in as {name} ({email})"
     },
     "two_factor": {
       "title": "Two-Factor Authentication",
@@ -769,7 +1128,9 @@
       "rename_passkey": "Rename Passkey",
       "confirm_disable": "Enter your verification code to disable 2FA",
       "last_used": "Last used",
-      "never_used": "Never used"
+      "never_used": "Never used",
+      "backup_codes_file_note": "Keep these codes safe. Each code can only be used once.",
+      "passkey_failed": "Passkey authentication failed"
     }
   },
   "waitlist": {
@@ -885,7 +1246,9 @@
     "sections": {
       "fiscal_data": "Fiscal Data",
       "address_details": "Address Details"
-    }
+    },
+    "fiscal_data_invalid": "Fiscal data validation failed",
+    "logo_alt": "Company Logo"
   },
   "subscription": {
     "trial_expired_title": "Your Trial Has Expired",
@@ -929,7 +1292,21 @@
     "all": "View all notifications",
     "createdAt": "Created",
     "description": "Notification",
-    "unread": "Unread"
+    "unread": "Unread",
+    "ui": {
+      "error_boundary": {
+        "message": "Something went wrong with notifications.",
+        "retry": "Try again"
+      },
+      "list": {
+        "error_loading": "Error loading notifications: {error}",
+        "refresh_hint": "Please try refreshing the page."
+      },
+      "errors": {
+        "load": "Failed to load notifications",
+        "mark_read": "Failed to mark notifications as read"
+      }
+    }
   },
   "role": {
     "fields": {
@@ -1082,6 +1459,116 @@
       "terms": "Terms of Service",
       "title": "Authorise {client}",
       "wants_access": "{client} wants to access your {appName} account"
+    },
+    "ui": {
+      "card": {
+        "unknown": "Unknown",
+        "active": "Active",
+        "inactive": "Inactive",
+        "created": "Created {ago}",
+        "confidential": "Confidential",
+        "public": "Public"
+      },
+      "detail": {
+        "client_id": "Client ID",
+        "copy_client_id": "Copy Client ID",
+        "client_secret": "Client Secret",
+        "regenerate_secret": "Regenerate Secret",
+        "regenerate_help": "Regenerating will invalidate the current secret and all existing tokens.",
+        "grant_types": "Grant Types",
+        "created": "Created: {date}",
+        "deleting": "Deleting...",
+        "regenerate_title": "Regenerate Client Secret?",
+        "regenerate_description": "This will generate a new client secret and invalidate the old one. All existing tokens will be revoked. You will need to update your application with the new secret.",
+        "regenerating": "Regenerating...",
+        "regenerate": "Regenerate"
+      },
+      "redirect_uris": {
+        "label": "Redirect URIs",
+        "help": "Enter the URIs where users will be redirected after authorization. Use https:// for production, or custom schemes for mobile apps.",
+        "placeholder": "https://example.com/callback or myapp://oauth",
+        "invalid": "Must be https://, http://localhost, or a custom scheme (app://)",
+        "remove": "Remove URI",
+        "add": "Add Redirect URI"
+      },
+      "scope_selector": {
+        "label": "Allowed Scopes",
+        "general": "General",
+        "help": "Select the permissions your application needs.",
+        "dangerous": "(Dangerous)"
+      },
+      "form": {
+        "errors": {
+          "name_required": "Application name is required",
+          "redirect_uri_required": "At least one redirect URI is required",
+          "scope_required": "At least one scope must be selected"
+        },
+        "edit_title": "Edit Application",
+        "edit_description": "Update your OAuth application settings.",
+        "create_description": "Register a new application to access the API.",
+        "name": "Application Name",
+        "name_placeholder": "My Application",
+        "description": "Description",
+        "description_placeholder": "A brief description of your application",
+        "client_type": "Client Type",
+        "confidential_help": "Server-side application that can securely store the client secret.",
+        "public_help": "Mobile or desktop application. Requires PKCE for authorization.",
+        "client_type_locked": "Client type cannot be changed after creation.",
+        "saving": "Saving...",
+        "save_changes": "Save Changes"
+      },
+      "list": {
+        "create": "Create Application",
+        "empty_message": "No OAuth applications yet. Create one to get started.",
+        "title": "OAuth Applications",
+        "new_app": "New App",
+        "empty_title": "No OAuth Applications"
+      },
+      "secret_display": {
+        "title": "Save Your Client Secret",
+        "description_named": "Your client secret for \"{name}\" is shown below.",
+        "description": "Your client secret is shown below.",
+        "warning_title": "This is the only time your client secret will be displayed.",
+        "warning_body": "Copy it now and store it securely. You will not be able to retrieve it later.",
+        "copied_short": "Copied!",
+        "copy_to_clipboard": "Copy to clipboard",
+        "copied": "Copied to clipboard!",
+        "confirm": "I've Saved My Secret"
+      },
+      "scopes": {
+        "admin": {
+          "description": "Full administrative access to your account",
+          "name": "Administrative Access"
+        },
+        "mcp": {
+          "description": "Let an AI assistant read and act on your data through the MCP server",
+          "name": "MCP Server Access"
+        },
+        "profile": {
+          "description": "Access your name and email",
+          "name": "View Profile"
+        },
+        "read": {
+          "description": "Read access to your data",
+          "name": "Read Access"
+        },
+        "write": {
+          "description": "Write access to your data",
+          "name": "Write Access"
+        }
+      },
+      "errors": {
+        "missing_parameters": "Missing required authorization parameters",
+        "load_authorization": "Failed to load authorization info",
+        "approve_authorization": "Failed to approve authorization",
+        "deny_authorization": "Failed to deny authorization",
+        "fetch_clients": "Failed to fetch OAuth clients",
+        "create_client": "Failed to create OAuth client",
+        "fetch_client": "Failed to fetch OAuth client",
+        "update_client": "Failed to update OAuth client",
+        "delete_client": "Failed to delete OAuth client",
+        "regenerate_secret": "Failed to regenerate client secret"
+      }
     }
   },
   "pwa": {
@@ -1091,11 +1578,18 @@
       "ios_description": "Add {{name}} to your home screen for quick access and a native app experience.",
       "ios_step1": "Tap the Share button in Safari",
       "ios_step2": "Tap 'Add to Home Screen'",
-      "button": "Install App"
+      "button": "Install App",
+      "dismiss": "Dismiss"
     },
     "update": {
       "available": "A new version is available",
       "button": "Refresh"
+    },
+    "offline": {
+      "title": "You are offline"
+    },
+    "online": {
+      "restored": "Back online"
     }
   },
   "offline": {
@@ -1173,6 +1667,14 @@
           "relationship": "Relationship",
           "updateHeading": "Proposed changes to {entity}",
           "yes": "Yes"
+        },
+        "status": {
+          "approved": "Approved",
+          "denied": "Denied",
+          "executed": "Executed",
+          "expired": "Expired",
+          "failed": "Failed",
+          "pending": "Pending"
         }
       },
       "list_title": "Assistants"
@@ -7210,6 +7712,11 @@
           "placeholder": "Optional notes"
         }
       }
+    },
+    "accountDeletion": {
+      "keep": {
+        "title": "Keep my account"
+      }
     }
   },
   "generic": {
@@ -7668,7 +8175,15 @@
         "directFormat": "Direct request format",
         "directProvider": "Direct provider",
         "enabled": "Enabled",
-        "costs_section": "Costs"
+        "costs_section": "Costs",
+        "cfgScale": "CFG scale",
+        "height": "Height",
+        "hideWatermark": "Hide watermark",
+        "imageFormat": "Image format",
+        "negativePrompt": "Negative prompt",
+        "safeMode": "Safe mode",
+        "steps": "Steps",
+        "width": "Width"
       },
       "placeholders": {
         "name": "e.g. OpenRouter primary",
@@ -7833,7 +8348,8 @@
         "visitors": "Visitors",
         "vs_previous": "vs previous period"
       },
-      "title": "Analytics"
+      "title": "Analytics",
+      "description": "Visitors, sessions and page views across the website and the application."
     }
   },
   "handbook": {
@@ -7857,11 +8373,14 @@
       "pending": "Searching the documentation…",
       "placeholder": "Ask a question about the documentation…",
       "sources": "Sources",
-      "title": "Ask the handbook"
+      "title": "Ask the handbook",
+      "delete_confirm": "Delete this conversation? This cannot be undone.",
+      "rename_placeholder": "Name this conversation"
     },
     "contents": {
       "failures": "{count} failed",
-      "status": "{count} pages · synced on {date}"
+      "status": "{count} pages · synced on {date}",
+      "title": "Contents"
     },
     "empty": "No pages indexed",
     "notFound": "Page not found",
@@ -7878,6 +8397,8 @@
     "synced": "Sync complete",
     "syncFailed": "Sync failed",
     "syncing": "Syncing…",
-    "title": "Developer handbook"
+    "title": "Developer handbook",
+    "notConfigured": "No documentation folder configured",
+    "subtitle": "The product documentation, indexed for assisted search"
   }
 }

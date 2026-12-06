@@ -79,7 +79,7 @@ Declared in `packages/nestjs-neo4jsonapi/src/bootstrap/bootstrap.options.ts`.
 | `referral` | `ReferralModuleConfig` | none | Enables referral tracking in the `referral` foundation. |
 | `userActivity` | `UserActivityModuleConfig` | none | Queue id, job name and whether the global recording interceptor is installed. Defaults: queue `user-activity`, job `userActivity:record`, interceptor off. |
 | `howTo` | `HowToModuleConfig` | none | Forwarded to `FoundationsModule.forRoot`. `publicRoutes: true` mounts `HowToPublicController` and its unauthenticated `public/howtos/*` routes; omitted, only the authenticated controller exists. The template passes `{ publicRoutes: true }`. |
-| `openApi` | `OpenApiOptions` | none | See below. When neither `enableSwagger` nor `enableRedoc` is true, `setupOpenApiDocs` returns immediately. |
+| `openApi` | `OpenApiOptions` | none | See below. Unless `enableSwagger` is true, `setupOpenApiDocs` returns immediately. |
 | `rbac` | `RbacMatrix` | none | **Declared and never read.** See the next section. |
 | `securityService` | `Type<SecurityService>` | base `SecurityService` | Injected into `CoreModule.forRoot`. A subclass lets an app widen JWT claims or role checks. |
 | `aiSourceQuery` | `Type<AiSourceQueryProvider>` | none | App-supplied source scoping for AI retrieval over chunks, atomic facts and key concepts. |
@@ -112,8 +112,6 @@ would do nothing. Do not.
 |---|---|---|
 | `enableSwagger` | `false` | Mounts Swagger UI with `persistAuthorization`, `docExpansion: "none"`, filtering and request duration. |
 | `swaggerPath` | `/api-docs` | Mount path for Swagger UI. |
-| `enableRedoc` | `false` | Dynamically imports `nestjs-redoc` and mounts it. A failed import logs a warning instead of failing the boot. |
-| `redocPath` | `/docs` | Mount path for Redoc. |
 | `title` | `"API Documentation"` | Document title. |
 | `description` | `"Auto-generated API documentation"` | Document description. |
 | `version` | `"1.0.0"` | Document version. |
@@ -124,8 +122,8 @@ would do nothing. Do not.
 
 `apps/api/src/openapi/openapi.config.ts` fills it:
 
-- Swagger and Redoc are both on whenever `NODE_ENV !== "production"`, and in
-  production only when `ENABLE_SWAGGER` / `ENABLE_REDOC` is the string `"true"`.
+- Swagger is on whenever `NODE_ENV !== "production"`, and in production only
+  when `ENABLE_SWAGGER` is the string `"true"`.
 - `title` is `"{{name}} API"`; `version` comes from `npm_package_version`, which
   npm sets to the version of `apps/api/package.json`, not the repo root's.
 - `entityDescriptors` is an empty array, so the generated document carries only
@@ -328,7 +326,7 @@ the language from `?lang`/`?locale`/`?l`, then the `x-language` header, then
 - `apps/api/src/openapi/openapi.config.ts` reads `process.env` directly, outside
   the `ConfigService` layer every other consumer uses. It runs before the Nest
   container exists, so there is no injector to read from, but it means
-  `ENABLE_SWAGGER`, `ENABLE_REDOC` and `NODE_ENV` are not part of the typed
+  `ENABLE_SWAGGER` and `NODE_ENV` are not part of the typed
   config surface.
 - The template passes no `security.helmet`, so the API sends no
   helmet-managed security headers, and no `worker.healthCheckPort`, so the

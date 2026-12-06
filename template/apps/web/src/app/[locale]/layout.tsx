@@ -1,6 +1,8 @@
 import { BootstrapProvider } from "@/config/BootstrapProvider";
 import "@/config/env"; // Server-side bootstrap
+import RootFontSizeSync from "@/features/common/components/RootFontSizeSync";
 import { PWAProvider } from "@/features/pwa/components";
+import { rootFontSizeBootstrapScript } from "@/utils/rootFontSize";
 import { Toaster, TooltipProvider } from "@carlonicora/nextjs-jsonapi/components";
 import { cn } from "@carlonicora/nextjs-jsonapi/core";
 import { Provider } from "jotai";
@@ -14,8 +16,12 @@ import { ThemeProvider } from "next-themes";
 import { Inter } from "next/font/google";
 import { notFound } from "next/navigation";
 import "../globals.css";
+import { BootScript } from "./_components/BootScript";
 
-const fontSans = Inter({ subsets: ["latin"], weight: ["100", "300", "400", "700"], variable: "--font-sans" });
+// No `weight` list: Inter is a variable font, so next/font serves the full 100–900
+// range in one file (a static-cut list misses 500, which `font-medium` asks for,
+// and the browser synthesises it). `--font-inter` is consumed by `--font-sans` in globals.css.
+const fontSans = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const viewport: Viewport = {
   themeColor: [
@@ -24,16 +30,20 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: "cover",
+  // Makes the software keyboard resize the LAYOUT viewport, not just the visual
+  // one, so iOS does not leave the page scrolled after the keyboard closes.
+  interactiveWidget: "resizes-content",
 };
 
 export const metadata: Metadata = {
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    // "default", never "black-translucent": black-translucent shifts the document
+    // up under the status bar while 100svh/100dvh keep the shorter height, which
+    // leaves a dead band at the bottom of the screen.
+    statusBarStyle: "default",
     title: "{{name}}",
     startupImage: [
       {
@@ -58,6 +68,14 @@ export const metadata: Metadata = {
       },
     ],
   },
+  // Stops iOS auto-linking digit runs into tappable phone links.
+  formatDetection: { telephone: false },
+  other: {
+    // `appleWebApp.capable` emits only the unprefixed mobile-web-app-capable tag;
+    // iOS Safari reads only the apple-prefixed one, without which a home-screen
+    // launch opens in a Safari view instead of standalone.
+    "apple-mobile-web-app-capable": "yes",
+  },
   icons: {
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
@@ -81,10 +99,16 @@ export default async function RootLayout(props: { children: React.ReactNode; par
 
   return (
     <html suppressHydrationWarning lang={locale}>
-      <body className={cn("bg-background top-0! min-h-screen font-sans antialiased", fontSans.variable)}>
+      <body className={cn("bg-background top-0! min-h-dvh font-sans antialiased", fontSans.variable)}>
+        {/* Applies the stored root font size before the first paint. React cannot
+            do this without a visible reflow after hydration, so it is a blocking
+            inline script at the top of <body>. BootScript, not a bare <script>:
+            see _components/BootScript.tsx. */}
+        <BootScript html={rootFontSizeBootstrapScript()} />
         <Provider>
           <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
             <NextIntlClientProvider messages={messages}>
+              <RootFontSizeSync />
               <BootstrapProvider>
                 <TooltipProvider>
                   <Toaster closeButton />

@@ -1,5 +1,6 @@
 "use client";
 
+import { FontSizeStepper } from "@/features/common/components/navigations/FontSizeStepper";
 import VersionDisplay from "@/features/common/components/navigations/VersionDisplay";
 import AppHowToCommand from "@/features/essentials/how-to/components/AppHowToCommand";
 import { OnboardingTrigger } from "@/features/onboarding";
@@ -27,7 +28,7 @@ import {
   useSidebar,
 } from "@carlonicora/nextjs-jsonapi/components";
 import { useCurrentUserContext } from "@carlonicora/nextjs-jsonapi/contexts";
-import { Modules, UserInterface } from "@carlonicora/nextjs-jsonapi/core";
+import { Modules, UserInterface, UserService } from "@carlonicora/nextjs-jsonapi/core";
 import { RoleId } from "@{{name}}/shared";
 import { ChevronsUpDown, HelpCircleIcon, LogOut, SettingsIcon, Shield, UserIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -38,7 +39,7 @@ type UserSidebarFooterProps = {
 };
 
 export function UserSidebarFooter({ notificationModalOpen, setNotificationModalOpen }: UserSidebarFooterProps) {
-  const { currentUser, hasRole } = useCurrentUserContext<UserInterface>();
+  const { currentUser, hasRole, refreshUser } = useCurrentUserContext<UserInterface>();
   const { isMobile } = useSidebar();
   const generateUrl = usePageUrlGenerator();
   const currentLocale = useLocale();
@@ -48,8 +49,13 @@ export function UserSidebarFooter({ notificationModalOpen, setNotificationModalO
 
   const availableLanguages = t.raw("common.languages" as any) as Record<string, string>;
 
-  const switchLanguage = (locale: string) => {
-    if (locale !== currentLocale) {
+  // The choice is saved to the user first, so it follows them to every device
+  // (LanguageSync moves the page to the saved language; an unsaved switch would
+  // be undone on the next load).
+  const switchLanguage = async (locale: string) => {
+    if (locale !== currentLocale && currentUser) {
+      await UserService.patchLanguage({ id: currentUser.id, language: locale });
+      await refreshUser();
       router.replace(pathname, { locale });
     }
   };
@@ -64,7 +70,7 @@ export function UserSidebarFooter({ notificationModalOpen, setNotificationModalO
       <OnboardingTrigger />
       {currentUser && !hasRole(RoleId.Administrator) && (
         <SidebarMenuItem>
-          <NotificationModal isOpen={notificationModalOpen} setIsOpen={setNotificationModalOpen} />
+          <NotificationModal isOpen={notificationModalOpen} setIsOpen={setNotificationModalOpen} showPushPrompt />
         </SidebarMenuItem>
       )}
       {(hasRole(RoleId.CompanyAdministrator) || hasRole(RoleId.Administrator)) && (
@@ -120,6 +126,13 @@ export function UserSidebarFooter({ notificationModalOpen, setNotificationModalO
                 <DropdownMenuItem onSelect={(event) => event.preventDefault()}>
                   <ModeToggleSwitch />
                   {t(`common.theme`)}
+                </DropdownMenuItem>
+                {/* closeOnClick={false}: Base UI's Menu.Item has no onSelect, so
+                    this is what keeps the menu open while the stepper is pressed
+                    several times in a row. */}
+                <DropdownMenuItem closeOnClick={false}>
+                  <FontSizeStepper />
+                  {t(`common.fontSize.label`)}
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuGroup>

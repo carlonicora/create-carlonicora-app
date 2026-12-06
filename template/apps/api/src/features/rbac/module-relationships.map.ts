@@ -10,6 +10,7 @@ export const MODULE_USER_PATHS = {
   "db41ba46-e171-4324-8845-99353eba8568": [],
   "04cfc677-0fd2-4f5e-adf4-2483a00c0277": [],
   "6f975207-0df3-4c0d-b541-ed5dc04487b2": [],
+  "ad3bdb3d-9472-4de8-b080-6046b25118d6": [],
 } as const;
 
 export type ModuleUserPathsType = typeof MODULE_USER_PATHS;

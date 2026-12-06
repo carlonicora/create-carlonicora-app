@@ -2,6 +2,7 @@ import { requireAdministrator } from "@/features/common/components/session/requi
 // Import env first to ensure bootstrap() runs before any Modules access
 import { generateSpecificMetadata } from "@/utils/metadata";
 import { CompaniesListContainer } from "@carlonicora/nextjs-jsonapi/components";
+import { CompanyFields } from "@carlonicora/nextjs-jsonapi/core";
 import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
@@ -22,5 +23,15 @@ export default async function CompaniesListPage(props: { params: Promise<{ local
   const { locale } = await props.params;
   await requireAdministrator(locale);
 
-  return <CompaniesListContainer />;
+  return (
+    <CompaniesListContainer
+      fields={[
+        CompanyFields.name,
+        CompanyFields.subscriptionPlan,
+        CompanyFields.subscriptionStatus,
+        CompanyFields.subscriptionNextAt,
+        CompanyFields.createdAt,
+      ]}
+    />
+  );
 }
