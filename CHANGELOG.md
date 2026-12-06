@@ -1,3 +1,13 @@
+## [1.21.0](https://github.com/carlonicora/create-carlonicora-app/compare/v1.20.0...v1.21.0) (2026-12-06)
+
+### 🚀 Features
+
+* **template:** sync with wyrdli on nestjs-neo4jsonapi 8.47.0 and nextjs-jsonapi 6.53.1 ([0a79870](https://github.com/carlonicora/create-carlonicora-app/commit/0a798705152a53816e549423d0c7f1decf14479f))
+
+### 🛠 Build System
+
+* regenerate package-lock.json for the updated generator dependencies, so npm ci in the release workflow installs again ([9a36030](https://github.com/carlonicora/create-carlonicora-app/commit/9a36030f6bf127df1c82b9f16c119bd1abed6a89))
+
 ## [1.20.0](https://github.com/carlonicora/create-carlonicora-app/compare/v1.19.0...v1.20.0) (2026-10-22)
 
 ### 🚀 Features
