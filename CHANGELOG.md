@@ -1,3 +1,9 @@
+## [1.22.0](https://github.com/carlonicora/create-carlonicora-app/compare/v1.21.0...v1.22.0) (2026-12-29)
+
+### 🚀 Features
+
+* **template:** nestjs-neo4jsonapi 8.63.0, nextjs-jsonapi 6.68.0 and permission checks on every session request ([0de90ab](https://github.com/carlonicora/create-carlonicora-app/commit/0de90ab7952f4d710f0a52ec2cdc059d3d102369))
+
 ## [1.21.0](https://github.com/carlonicora/create-carlonicora-app/compare/v1.20.0...v1.21.0) (2026-12-06)
 
 ### 🚀 Features
