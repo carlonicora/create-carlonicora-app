@@ -74,7 +74,7 @@ const OVERLAP_ALLOWLIST = {
   api: [
     // imported directly by app source:
     "@langchain/community", "@langchain/core", "@langchain/textsplitters",
-    "class-validator", "fastify", "neo4j-driver",
+    "class-transformer", "class-validator", "fastify", "neo4j-driver",
     // required peers of app-declared packages:
     "bullmq", // @nestjs/bullmq
     "rxjs", // @nestjs/common
@@ -86,7 +86,7 @@ const OVERLAP_ALLOWLIST = {
   ],
   web: [
     "@hookform/resolvers", "clsx", "date-fns", "jotai", "lucide-react",
-    "next-themes", "sonner", "tailwind-merge", "tw-animate-css",
+    "next-themes", "sonner", "tailwind-merge", "tw-animate-css", "uuid",
   ],
 };
 

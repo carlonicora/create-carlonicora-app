@@ -171,6 +171,15 @@ container, content, list, list container, editor, deleter, selector and
 multi-selector; and the two pages, list and detail. `--no-register` skips the
 `apps/web/src/config/Bootstrapper.ts` and i18n updates it otherwise performs.
 
+The generators cannot do four things, and the app needs all of them:
+
+1. Add the module's id to `packages/shared/src/const/module.id.ts`, the same UUID as the JSON.
+2. Seed its `(:Module)` node in a new file under `apps/api/src/neo4j.migrations/`, with `moduleQuery`.
+   The generated controller carries `@ModuleACL`, and the API and the worker stop at
+   startup when a section has no node.
+3. Add its entry to `apps/api/src/rbac/permissions.ts`. Without one every route answers 403.
+4. Run `pnpm --filter {{name}}-api generate:rbac-paths`.
+
 Generated code is a starting point, not an answer. Both emit the layout the
 conventions page describes, which is the point: the generator and the rulebook
 agree, so a reviewer only has to read the diff.

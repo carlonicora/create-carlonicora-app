@@ -15,7 +15,7 @@ Three rules govern them:
    and an HTML comment naming the plugin, the skill, the version and the date it
    was taken from. An edit made here is lost on the next sync.
 2. **They are re-copied when the plugin updates.** The copies in this repository
-   were taken from `nja` version 1.41.0.
+   were taken from `nja` version 1.41.1.
 3. **The handbook path checker skips them.** Their inline path citations point at
    the plugin's own tree, not at this repository, so validating them here would
    fail on every line.

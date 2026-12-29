@@ -95,7 +95,7 @@ deleted on 2026-09-11.
 ### `versions.production.json` pins versions the submodules can pass, and lint fails for it
 
 `.gitmodules` records no branch, so a fresh checkout gets each package's default
-branch. The pins (`8.63.0` and `6.68.0`) are the latest published releases, and
+branch. The pins (`8.63.1` and `6.68.1`) are the latest published releases, and
 the generator's `production-versions` check keeps them there; any commit on the
 default branch after a release puts a checkout ahead of them. Rule 5 of
 `scripts/check-dep-drift.js`, which `pnpm lint` runs, requires the pins to equal
