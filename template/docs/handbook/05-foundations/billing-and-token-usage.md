@@ -421,12 +421,13 @@ seconds. `tokenusage` registers no queue; it writes inline.
 
 ## Permissions and gating
 
-No Stripe or token-usage module has a seeded `(Module)` node:
-`packages/shared/src/const/module.id.ts` lists eight ids and none of them is a
-billing module, so `apps/api/src/rbac/permissions.ts` grants nothing for any of
-them. The frontend factories nonetheless carry hard-coded `moduleId` strings,
-which no migration creates. What actually enforces access is the guard plus
-`@Roles` on each route, and the `requireAdministrator(locale)` call every
+Two sections cover this chapter, both seeded by
+`apps/api/src/neo4j.migrations/20250901_006.ts` and granted in
+`apps/api/src/rbac/permissions.ts`. `Billing` guards every Stripe route: no default,
+full for the Company Administrator and the Administrator. `TokenUsage` guards the
+usage reports: read for every member. The frontend's Billing and Stripe modules
+use the same `Billing` id. Access is decided by that permission,
+by `@Roles` on each route, and by the `requireAdministrator(locale)` call every
 `(admin)` page awaits — a non-administrator gets a 404 inside the app frame.
 
 | Caller | Sees |

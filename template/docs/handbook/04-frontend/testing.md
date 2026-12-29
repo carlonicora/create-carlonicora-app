@@ -214,11 +214,11 @@ cookies `secure` whenever `NODE_ENV` is `"production"`, and the e2e web server i
 production build served over plain HTTP — so the browser would reject every `Set-Cookie`
 the app emits. Playwright's cookie jar is not subject to that rule.
 
-The **values** are still entirely the API's: the token, the role ids, the feature ids and
-the module permissions all come out of the login response, so a test that depends on a
-role is testing the role the API actually granted. The encodings mirror
-`apps/web/src/server-actions/auth-cookies.ts` exactly, gzip-plus-base64-plus-JSON-quoting
-of `modules` included.
+The **values** are still entirely the API's: the token, the role ids and the feature ids
+all come out of the login response, so a test that depends on a role is testing the role
+the API actually granted. The encodings mirror
+`apps/web/src/server-actions/auth-cookies.ts` exactly. Module permissions are not
+planted: `ServerSession` reads them from the API (`users/me/full`).
 
 Two further details the file records. Planting cookies alone produces a half-authenticated
 session — the server sees it, but every client component reads the user from a persisted

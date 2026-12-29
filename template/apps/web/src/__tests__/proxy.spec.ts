@@ -123,4 +123,25 @@ describe("proxy", () => {
     expect(response.headers.get("location")).toBeNull();
     expect(response.status).toBe(200);
   });
+
+  it("a refresh whose fetch throws keeps both cookies and does not redirect", async () => {
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+    const response = await proxy(request("/users", { token: jwt(-60), refreshToken: "kept" }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.status).toBe(200);
+    expect(setCookies(response).some((c) => c.startsWith("token=") || c.startsWith("refreshToken="))).toBe(false);
+  });
+
+  it("a refresh answered 401 clears cookies and redirects to /login", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
+    const response = await proxy(request("/users", { token: jwt(-60), refreshToken: "dead" }));
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(`${BASE}/login?callbackUrl=%2Fusers`);
+    const cookies = setCookies(response);
+    expect(cookies.some((c) => c.startsWith("token=;") && /Expires=Thu, 01 Jan 1970/i.test(c))).toBe(true);
+    expect(cookies.some((c) => c.startsWith("refreshToken=;") && /Expires=Thu, 01 Jan 1970/i.test(c))).toBe(true);
+  });
 });

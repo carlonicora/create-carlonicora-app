@@ -3,7 +3,7 @@ title: Backend: Repositories
 section: 02-framework
 ---
 
-<!-- Copied verbatim from the nja plugin, skill nja-architecture, version 1.38.0, on 2026-12-06. Do not edit here; re-copy when the plugin updates. -->
+<!-- Copied verbatim from the nja plugin, skill nja-architecture, version 1.41.0, on 2026-12-29. Do not edit here; re-copy when the plugin updates. -->
 
 ---
 id: backend-03-repositories
@@ -20,7 +20,7 @@ related_docs:
   - anti-patterns
   - backend-template
 enforcement: critical
-last_updated: "2026-11-22"
+last_updated: "2026-12-15"
 ---
 
 # Backend: Repositories
@@ -37,6 +37,8 @@ last_updated: "2026-11-22"
 - WRONG vs RIGHT Examples
 - List Order
 - Error Handling
+- Scoped RBAC paths
+- Named method exceptions to CRITICAL RULE 4
 - Exception: cross-tenant administrative read repository
 - Exception: catalogue-driven multi-entity read repository
 - Exception: catalogue-driven multi-entity write repository
@@ -62,21 +64,25 @@ Read this file when:
    A write whose caller needs only a scalar back (did a guarded write land, the id it touched, a new counter value) uses `writeScalars()`. See "Scalar write results: `writeScalars()`" below.
 3. **ALWAYS use `{CURSOR}`** for paginated queries. The one exception is the ordered-key page of "Exception: catalogue-driven multi-entity read repository" below; `SKIP` stays forbidden there too.
 4. **Company filtering is automatic** via `buildDefaultMatch()`. For an `isCompanyScoped: false` descriptor the predicate comes from its `tenancy` declaration: `{ via }` walks the named relationship to the owning company (or to the company node itself), `"self"` matches the company node; `"global"` and `"internal"` emit none. Never re-add a company predicate by hand in a query. See [01-entity-basics.md](01-entity-basics.md) § "Company Scope and Tenancy".
+   Two library methods write their company predicate by hand on purpose. They are listed in "Named method exceptions to CRITICAL RULE 4" below. No other method is covered.
    Hand-written Cypher that links client-supplied ids bypasses the generic writers' company check: call `Neo4jService.validateRelatedNodes()` before writing (`validateExistingNodes()` checks existence only). See [01-entity-basics.md](01-entity-basics.md) § "Relationship Writes: the Company Check".
 5. **ALWAYS extend `AbstractRepository`** - Get company filtering and typed mapping for free. The two catalogue-driven exceptions below (read and write) are the only files that do not.
 6. **NEVER put request text in an `ORDER BY`** — a list's order comes from `buildListOrderByClause()` (see "List Order" below). Interpolating `params.orderBy` / `?sort=` into Cypher is an injection.
 7. **Custom Cypher writes to a `"date"` / `"datetime"` field MUST cast the value** — `date(left($v, 10))` or `datetime($v)`. The framework only auto-casts the standard `create`/`put`/`patch` path; ad-hoc `executeInTransaction` blocks bypass it. See [../date-handling.md](../date-handling.md).
+8. **A path label keeps its path rule in every custom query.** When the app's `permissions.ts` gives a label a path for read, update or delete (`read("owner")`, `update("id")`), the API enforces it in the repository. Custom reads start from `buildDefaultMatch({ action })`, custom writes go through `withRecordAccess`, and system work runs in `securityService.runAsSystem()`. See "Scoped RBAC paths" below.
+9. **A value in a return statement is a parameter, never a literal.** A `buildReturnStatement()` override that needs a value (a status list, a threshold) references `$name` and supplies it from `protected returnStatementParams(): Record<string, unknown>`. Every generic read binds those parameters. A custom read ends with `this.appendReturnStatement(query, tail?)` (`tail`: an `ORDER BY` / `LIMIT` that must follow the RETURN) instead of interpolating `${this.buildReturnStatement()}`, so the statement and its parameters always travel together. A parameter name that collides with one the query already binds, or one the framework reserves, throws when the query is built: rename it.
 
 ---
 
 ## ENFORCEMENT CHECKPOINT
 
 > **STOP — Before committing repository code, verify:**
-> 1. Does every query start from `buildDefaultMatch()`? A hand-written `-[:BELONGS_TO]->(company)`, `(:Company {id: $companyId})` or other company predicate is a security finding, never an alternative (CRITICAL RULE 4). If no, **STOP** — security vulnerability. Except the three documented exceptions below ("Exception: cross-tenant administrative read repository", "Exception: catalogue-driven multi-entity read repository" and "Exception: catalogue-driven multi-entity write repository").
+> 1. Does every query start from `buildDefaultMatch()`? A hand-written `-[:BELONGS_TO]->(company)`, `(:Company {id: $companyId})` or other company predicate is a security finding, never an alternative (CRITICAL RULE 4). If no, **STOP** — security vulnerability. Except the three documented exceptions below ("Exception: cross-tenant administrative read repository", "Exception: catalogue-driven multi-entity read repository" and "Exception: catalogue-driven multi-entity write repository"), and the two library methods in "Named method exceptions to CRITICAL RULE 4".
 > 2. Are you returning typed objects via `readOne`/`readMany`? If returning `result.records`, **STOP**. Except the documented exception below ("Exception: cross-tenant administrative read repository").
 > 3. Do paginated queries have `{CURSOR}` placeholder? If using manual SKIP/LIMIT, **STOP**. Except the ordered-key page of "Exception: catalogue-driven multi-entity read repository" below, which uses `LIMIT` and never `SKIP`.
 > 4. Did you pass `serialiser` to `initQuery()`? If no, **STOP** — type mapping will fail.
 > 5. Does every custom write to a date/datetime property cast with `date(left($v, 10))` or `datetime($v)`? If you wrote `SET n.foo = $foo` for a temporal field, **STOP**.
+> 6. Does a return statement hold a literal value (a quoted status, a number to compare against)? Or does a custom read interpolate `${this.buildReturnStatement()}`? If yes, **STOP** — move the value to `returnStatementParams()` and finish the read with `appendReturnStatement()` (CRITICAL RULE 9).
 
 ---
 
@@ -194,8 +200,8 @@ export class GalleryRepository extends AbstractRepository<Gallery, typeof Galler
       WHERE access.completed = false
       ORDER BY ${galleryMeta.nodeName}.createdAt DESC
       {CURSOR}
-      ${this.buildReturnStatement()}
     `;
+    this.appendReturnStatement(query);
 
     return this.neo4j.readMany(query);  // Returns Gallery[], not Neo4j records!
   }
@@ -224,8 +230,8 @@ async findById(params: { id: string }): Promise<Gallery> {
   query.queryParams = { ...query.queryParams, searchValue: params.id };
   query.query = `
     ${this.buildDefaultMatch({ searchField: "id" })}
-    ${this.buildReturnStatement()}
   `;
+  this.appendReturnStatement(query);
   return this.neo4j.readOne(query);  // Returns typed Gallery object
 }
 ```
@@ -252,8 +258,8 @@ async find(params: { cursor: JsonApiCursorInterface }): Promise<Gallery[]> {
     ${this.buildDefaultMatch()}
     ORDER BY ${galleryMeta.nodeName}.name ASC
     {CURSOR}
-    ${this.buildReturnStatement()}
   `;
+  this.appendReturnStatement(query);
   return this.neo4j.readMany(query);  // Auto-filtered by company!
 }
 ```
@@ -294,9 +300,11 @@ query.query += `
     scoreVariable: params.term ? "score" : undefined,
   })}
   {CURSOR}
-  ${this.buildReturnStatement()}
 `;
+this.appendReturnStatement(query);
 ```
+
+`buildUserHasAccess()` narrows the list on top of the path rule that `buildDefaultMatch()` adds; it never replaces it (see "Scoped RBAC paths" below).
 
 - The clause goes **after the last filtering MATCH/WHERE and right before `{CURSOR}`**. An ORDER BY
   above a later MATCH is discarded, so the page comes out unordered.
@@ -325,6 +333,91 @@ async findById(params: { id: string }): Promise<Gallery> {
   return result;
 }
 ```
+
+---
+
+## Scoped RBAC paths
+
+A path in the app's `permissions.ts` (`read("owner")`, `update("id")`, `delete("gallery.owner")`) is enforced by the API. Reads return only the records the path reaches from the caller. Writes on a record outside the path are refused with 403, and so is an update that moves the record out of it. A rule of `false` is not a path: the request gate refuses the route before the repository runs. Create paths (`create("owner")`) are web-only; the API never evaluates them.
+
+A path label is a label whose module gives any role a path for read, update or delete. The inherited methods (`find`, `findById`, `findByIds`, `findByRelated`, `findByRelatedEdge`, `create`, `put`, `patch`, `delete`, `addToRelationship`, `removeFromRelationship`) already apply the rule. Custom code on a path label follows the rules below. Records linked in a return statement are not filtered.
+
+### Custom reads
+
+- Start from `buildDefaultMatch()`. It ends its `WHERE` with the read rule. When the read decides what the caller may change, pass the action: `this.buildDefaultMatch({ action: "update" })`.
+- `blockCompanyAndUser: true` does not skip the rule.
+- A read that matches another path label in a top-level `MATCH` adds that label's rule with `securityService.recordAccess()`:
+
+```typescript
+// Galleries that contain one photograph, filtered by both read rules.
+query.query += `
+  ${this.buildDefaultMatch()}
+  MATCH (${galleryMeta.nodeName})-[:CONTAINS]->(photo:${photographMeta.labelName} {id: $photographId})
+  WHERE ${this.securityService.recordAccess({ label: photographMeta.labelName, alias: "photo", action: "read" })}
+  ORDER BY ${galleryMeta.nodeName}.name ASC
+  {CURSOR}
+`;
+this.appendReturnStatement(query);
+```
+
+### Custom writes
+
+- A write on existing records goes through `withRecordAccess`. It checks the ids before the write and, with `afterCheck: true` (updates only), after it, in one transaction. Pass every id the write touches. Pass `relatedIds` for the records it links: each must pass its own read rule (`assertLinkable`).
+- The `write` callback holds only database work and runs its query through `this.runWrite(query, tx)`. `tx` is `null` when no check applies; the write then runs as before. The callback may run again on a retryable error.
+- A service that does something before the write (adds a queue job, calls an outside service) calls `assertRecordAccess({ ids, action })` first. See [04-services.md](04-services.md) § "Check access before a side effect".
+- A custom create calls `assertLinkable(relatedIds)`, then writes and reads the new record back with `buildDefaultMatch({ searchField: "id" })` in the same `neo4j.runInWriteTransaction()`. An empty read-back is a 403 and rolls back. Use the inherited `create` when it can do the job: it does all of this.
+
+```typescript
+// Publish a gallery: an update of that gallery.
+async publish(params: { id: string }): Promise<void> {
+  const query = this.neo4j.initQuery({ serialiser: GalleryDescriptor.model });
+  query.queryParams = { ...query.queryParams, searchValue: params.id };
+  query.query += `
+    ${this.buildDefaultMatch({ searchField: "id" })}
+    SET ${galleryMeta.nodeName}.publishedAt = datetime()
+  `;
+  await this.withRecordAccess({ ids: [params.id], action: "update", afterCheck: true }, (tx) => this.runWrite(query, tx));
+}
+```
+
+### System work
+
+- Work the system does for a user is not the user editing a record: a consequence of the caller's action on records they did not target, login and token work, queue workers and scheduled jobs. It runs in `securityService.runAsSystem(async () => { ... })`. That skips only the path rule. Company scope and `buildUserHasAccess()` still apply.
+- `runAsSystem()` may also cover a write whose only check is an explicit `@Roles(...)` on its endpoint, when the role must reach records its path does not. Example: a role whose path lets it update only its own User record, on an endpoint built for it to edit a field of any user in the company. The `@Roles` gate is the check; the method's comment names it. Any other write under `@Roles` keeps the path rule.
+- A system read that keeps its own `MATCH` (authentication, finding admins to notify) carries `/*rbac:exempt <reason>*/`, written with `rbacExempt("<reason>")`. Never on a read that answers the caller.
+
+### Skipping the rule: `skipRule`
+
+`buildDescriptorMatch({ ..., skipRule: { reason } })` keeps the company match and puts `/*rbac:exempt <reason>*/ true` where the path rule would be. Two reads may use it:
+
+- an integrity check that must see records the caller's path hides. Example: counting every child of a parent before the parent is deleted. A count that saw only the caller's children would let the delete orphan the rest.
+- a system read, such as who to notify.
+
+Never for a read whose rows go back to the caller. The result of a `skipRule` read decides what the code does next; it is never returned in a response.
+
+### Access checked before another repository's write
+
+Two forms check access in the service, at entry, with `assertRecordAccess({ ids, action })` (see [04-services.md](04-services.md) § "Check access before a side effect"). Nothing else is covered.
+
+- Another label's repository makes the write. Example: a comment edge on a photograph, written by the comment's repository, which has no `withRecordAccess` for the Photograph label. The service checks the records first.
+- A system side effect of an action already checked. Example: an export job the caller starts; the service checks at entry, and the job's later status or result writes are the system finishing work the caller was allowed to start.
+
+A write the caller asks for directly, made by the label's own repository, still goes through `withRecordAccess`.
+
+### Overrides and the checks
+
+- A repository of a path label that overrides `buildDefaultMatch`, `find`, `findById`, `findByIds`, `findByRelated`, `findByRelatedEdge`, `create`, `put`, `patch`, `delete`, `addToRelationship` or `removeFromRelationship` fails boot, naming the label, class and method.
+- An override that calls the library's method or the helpers above marks itself `@RbacSafeOverride()`. Never mark one that does not.
+- In development and test, a read with a top-level `MATCH (x:<PathLabel>` and no marker for that label throws, naming the label. The marker comes from `buildDefaultMatch()`, `recordAccess()` or `rbacExempt()`. The guard is off in production.
+
+---
+
+## Named method exceptions to CRITICAL RULE 4
+
+Two library methods write their company predicate by hand on purpose. They are method-level exceptions: they lift CRITICAL RULE 4 for the named method only, not for its file and not for a method written like it. Nothing else is covered.
+
+1. `RbacPermissionRepository.findRoleIdsForUser` (`packages/nestjs-neo4jsonapi/src/foundations/rbac/repositories/rbac-permission.repository.ts`). Role loading matches the membership's company by hand, `(ms)-[:IN_COMPANY]->(:Company {id: $companyId})`, or a platform membership with no company, and carries `/*rbac:exempt role loading*/`. It is the library's own permission resolution. It runs before the caller's roles exist, so `buildDefaultMatch()` has no rule to apply yet. It is not an entity read.
+2. `UserRepository.findManyByCompany` (`packages/nestjs-neo4jsonapi/src/foundations/user/repositories/user.repository.ts`). The query starts from `MATCH (company:Company {id: $companyId})` with the company from the URL. A platform administrator lists the users of another company, and the standard `initQuery()` preamble requires the caller to belong to the company. The controller refuses any other company unless the caller is a platform administrator. The User read rule still applies through `UserCypherService.default()`.
 
 ---
 

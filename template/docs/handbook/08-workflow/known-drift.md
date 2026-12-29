@@ -95,7 +95,7 @@ deleted on 2026-09-11.
 ### `versions.production.json` pins versions the submodules can pass, and lint fails for it
 
 `.gitmodules` records no branch, so a fresh checkout gets each package's default
-branch. The pins (`4.17.3` and `4.0.4`) are the latest published releases, and
+branch. The pins (`8.63.0` and `6.68.0`) are the latest published releases, and
 the generator's `production-versions` check keeps them there; any commit on the
 default branch after a release puts a checkout ahead of them. Rule 5 of
 `scripts/check-dep-drift.js`, which `pnpm lint` runs, requires the pins to equal
@@ -116,12 +116,11 @@ the chunker and OCR keys, the `_LITE`/`_LARGE` tier system.
 with no obvious cause; SMTP and Discord credentials have no documented home; and
 `baseConfig`'s pre-built export reports `api` inside the worker.
 
-### `.env.example` and the configuration disagree on six values
+### `.env.example` and the configuration disagree on five values
 
 | Variable | `.env.example` | `base.config.ts` |
 |---|---|---|
 | `EMBEDDER_DIMENSIONS` | `3072` | defaults to `0` |
-| `JWT_EXPIRES_IN` | `1d` | falls back to `1h` |
 | `CACHE_ENABLED` | `false` | on unless the value is the string `false` |
 | `LOKI_ENABLED` | `true` | off unless the value is the string `true` |
 | `TEMPO_ENABLED` | `true` | off unless the value is the string `true` |
@@ -248,18 +247,6 @@ fulltext index `search_index` is never created.
 
 *Consequence:* the one endpoint the template ships returns nothing for a term
 that is in the graph, and fails outright on a real fulltext query.
-
-### `RbacDevController` has no guard and writes a file
-
-`packages/nestjs-neo4jsonapi/src/foundations/rbac/controllers/rbac-dev.controller.ts`
-declares `GET` and `PUT _dev/rbac/matrix` with no `@UseGuards` at all, and the
-`PUT` calls `fs.writeFileSync` on an `outputPath` from the request body —
-absolute, or resolved against the directory holding `pnpm-workspace.yaml`. Its
-only gate is the `devMode: process.env.NODE_ENV !== "production"` that
-`apps/api/src/features/features.modules.ts` passes.
-
-*Consequence:* an API process not started with `NODE_ENV=production` exposes an
-unauthenticated write to an arbitrary path under the workspace root.
 
 ### The template binds neither AI seam, and both fail open
 
@@ -432,15 +419,6 @@ from the meta.
 
 *Consequence:* the one meta a new developer copies from teaches two fields that
 mean nothing in the example they were copied from.
-
-### Every `MODULE_USER_PATHS` entry is empty
-
-`apps/api/src/features/rbac/module-relationships.map.ts` maps all eight module
-ids to `[]`. It is generated from the compiled feature tree, and the template
-ships one feature with no user relationships to find.
-
-*Consequence:* path-scoped permissions have no relationship paths to resolve
-against until the map is regenerated once real features exist.
 
 ### `BootstrapOptions.rbac` is declared and never read
 
@@ -657,17 +635,6 @@ separate implementations of the same `clsx` + `tailwind-merge` helper.
 *Consequence:* two places to change a merge rule, and no alias naming either.
 
 ## Framework packages
-
-### Regenerating the RBAC matrix emits an import from another organisation
-
-`apps/api/scripts/rbac-dump.ts` calls `dumpRbacMatrix` without `importLines`, so
-`packages/nestjs-neo4jsonapi/src/foundations/rbac/serializer/matrix-to-ts.ts`
-writes its `DEFAULT_IMPORT_LINES`, which import `RoleId` and `ModuleId` from
-another organisation's package rather than `@{{name}}/shared`. The dev
-controller's `PUT` uses the same serialiser.
-
-*Consequence:* the dump script, and the RBAC editing UI behind it, overwrite a
-compiling `apps/api/src/rbac/permissions.ts` with one that does not compile.
 
 ### The socket layer accepts anyone and emits nothing the client listens for
 

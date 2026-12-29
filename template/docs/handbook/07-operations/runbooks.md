@@ -344,6 +344,9 @@ stale silently.
 **Verify:** the two generated files are written, and `pnpm --filter {{name}}-api build`
 still succeeds with them in place.
 
+`pnpm --filter {{name}}-api generate:rbac-paths:check` reports a stale map without
+writing it. CI and `pnpm check` run it.
+
 Both outputs are generated files. Edit the entities, not the maps.
 
 ---

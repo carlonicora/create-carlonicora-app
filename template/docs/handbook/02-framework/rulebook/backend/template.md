@@ -3,7 +3,7 @@ title: Backend: New Entity Template
 section: 02-framework
 ---
 
-<!-- Copied verbatim from the nja plugin, skill nja-architecture, version 1.38.0, on 2026-12-06. Do not edit here; re-copy when the plugin updates. -->
+<!-- Copied verbatim from the nja plugin, skill nja-architecture, version 1.41.0, on 2026-12-29. Do not edit here; re-copy when the plugin updates. -->
 
 ---
 id: backend-template
@@ -284,6 +284,7 @@ export class ExampleService extends AbstractService<Example, typeof ExampleDescr
 import {
   Audit,
   AuditService,
+  type AuthenticatedRequest,
   CacheInvalidate,
   CacheService,
   createCrudHandlers,
@@ -291,7 +292,7 @@ import {
   JwtAuthGuard,
   ValidateId,
 } from "@carlonicora/nestjs-neo4jsonapi";
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Query, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Query, Req, Res, UseGuards } from "@nestjs/common";
 import { FastifyReply } from "fastify";
 import { exampleMeta } from "../entities/example.meta";
 import { ExamplePostDTO } from "../dtos/example.post.dto";
@@ -324,6 +325,8 @@ export class ExampleController {
   @Get(`${exampleMeta.endpoint}/:exampleId`)
   @Audit(exampleMeta, "exampleId")
   async findById(
+    // @Audit reads the id from the request and throws at startup when the handler has no @Req().
+    @Req() _req: AuthenticatedRequest,
     @Res() reply: FastifyReply,
     @Param("exampleId") exampleId: string,
   ) {
@@ -333,6 +336,8 @@ export class ExampleController {
   @Post(exampleMeta.endpoint)
   @CacheInvalidate(exampleMeta)
   async create(
+    // @CacheInvalidate reads the request and throws at startup when the handler has no @Req().
+    @Req() _req: AuthenticatedRequest,
     @Res() reply: FastifyReply,
     @Body() body: ExamplePostDTO,
   ) {
@@ -343,6 +348,8 @@ export class ExampleController {
   @ValidateId("exampleId")
   @CacheInvalidate(exampleMeta, "exampleId")
   async update(
+    // @ValidateId and @CacheInvalidate read the request and throw at startup when the handler has no @Req().
+    @Req() _req: AuthenticatedRequest,
     @Res() reply: FastifyReply,
     @Body() body: ExamplePutDTO,
   ) {
@@ -353,6 +360,8 @@ export class ExampleController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @CacheInvalidate(exampleMeta, "exampleId")
   async delete(
+    // @CacheInvalidate reads the request and throws at startup when the handler has no @Req().
+    @Req() _req: AuthenticatedRequest,
     @Res() reply: FastifyReply,
     @Param("exampleId") exampleId: string,
   ) {

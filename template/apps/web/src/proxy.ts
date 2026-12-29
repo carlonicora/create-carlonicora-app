@@ -59,21 +59,30 @@ export function isPublicPath(normalizedPathname: string): boolean {
   );
 }
 
-async function getNewToken(refreshToken: string): Promise<string | null> {
+type RefreshResult = { kind: "token"; token: string } | { kind: "refused" } | { kind: "unreachable" };
+
+// `unreachable`: the request to the API threw (no network, API down). The proxy then
+// keeps the cookies and lets the request through, so an offline user keeps the session.
+// An answer that is not ok is `refused`: logged out.
+async function getNewToken(refreshToken: string): Promise<RefreshResult> {
+  let tokenRefreshResponse: Response;
   try {
     const headers: HeadersInit = {};
     const options: RequestInit = { method: "POST", headers: headers };
     const uri = `${ENV.PUBLIC_API_URL}auth/refreshtoken/${refreshToken}`;
-    const tokenRefreshResponse = await fetch(uri, options);
+    tokenRefreshResponse = await fetch(uri, options);
+  } catch {
+    return { kind: "unreachable" };
+  }
 
-    if (tokenRefreshResponse.ok) {
-      const data = await tokenRefreshResponse.json();
-      return data.data.attributes.token;
-    }
+  if (!tokenRefreshResponse.ok) return { kind: "refused" };
 
-    return null;
-  } catch (error) {
-    return null;
+  try {
+    const data = await tokenRefreshResponse.json();
+    const token = data?.data?.attributes?.token;
+    return token ? { kind: "token", token } : { kind: "refused" };
+  } catch {
+    return { kind: "refused" };
   }
 }
 
@@ -121,8 +130,9 @@ export default async function proxy(request: NextRequest) {
   let newToken: string | null = null;
   let refreshFailed = false;
   if (refreshToken && (!token || isTokenCloseToExpiry(token))) {
-    newToken = await getNewToken(refreshToken);
-    refreshFailed = !newToken;
+    const refresh = await getNewToken(refreshToken);
+    if (refresh.kind === "token") newToken = refresh.token;
+    refreshFailed = refresh.kind === "refused";
   }
   const hasSession = !!refreshToken && !refreshFailed;
 

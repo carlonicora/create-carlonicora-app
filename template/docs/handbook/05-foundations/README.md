@@ -147,7 +147,7 @@ call.
 | `community` | Imported by the community-detector, community-summariser and drift agent modules under `packages/nestjs-neo4jsonapi/src/agents/` |
 | `discord` | Imported by `createAppModule` only in worker mode and only when `baseConfig.discord.token` is set, alongside `NecordModule.forRootAsync` |
 | `google-user` | Imported by `AuthModule` (`packages/nestjs-neo4jsonapi/src/foundations/auth/auth.module.ts`) |
-| `rbac` | A dynamic module the app registers itself: `RbacModule.register({ moduleUserPaths, rbac, devMode })` in `apps/api/src/features/features.modules.ts` |
+| `rbac` | A dynamic module the app registers itself: `RbacModule.register({ moduleUserPaths, rbac, moduleIds, importLines, devMode })` in `apps/api/src/features/features.modules.ts` |
 
 The consequence for `exclude` is direct: excluding `AssistantModule` also
 removes the only importer of `AssistantActionModule` and `AssistantMessageModule`,

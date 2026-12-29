@@ -18,7 +18,7 @@
  *
  * The actual logic lives in the library — this file just supplies the
  * app-specific bits (env, driver, RoleId/ModuleId from @{{name}}/shared,
- * output path).
+ * output path, file header).
  */
 import * as dotenv from "dotenv";
 import * as path from "path";
@@ -27,6 +27,7 @@ dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
 import neo4j from "neo4j-driver";
 import { ModuleId, RoleId } from "@{{name}}/shared";
 import { dumpRbacMatrix } from "@carlonicora/nestjs-neo4jsonapi";
+import { RBAC_IMPORT_LINES } from "../src/rbac/rbac-import-lines";
 
 async function main() {
   const driver = neo4j.driver(
@@ -43,6 +44,7 @@ async function main() {
       moduleNames: Object.fromEntries(Object.entries(ModuleId).map(([k, v]) => [v, k])),
       administratorRoleId: RoleId.Administrator,
       outputPath: path.resolve(__dirname, "../src/rbac/permissions.ts"),
+      importLines: RBAC_IMPORT_LINES,
     });
     console.log(`Wrote ${result.bytesWritten} bytes to ${result.path}`);
   } finally {

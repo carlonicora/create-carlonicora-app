@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Runs install, lint, build, test and the full e2e suite in order, stopping at
+# Runs install, lint, build, the RBAC path check, test and the full e2e suite in order, stopping at
 # the first failure. Prints one line per step and a final SUCCESS / FAILURE.
 # Each step's full output goes to logs/check/<step>.log (not under .e2e/, which
 # scripts/e2e.sh wipes at start).
@@ -67,6 +67,7 @@ done
 step install pnpm install
 step lint    pnpm lint
 step build   pnpm build
+step rbac    pnpm --filter {{name}}-api generate:rbac-paths:check
 step test    pnpm test
 load_warning "before e2e"
 step e2e     bash scripts/e2e.sh

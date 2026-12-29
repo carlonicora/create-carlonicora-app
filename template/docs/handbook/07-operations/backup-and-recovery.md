@@ -211,7 +211,7 @@ in the document rather than in someone's memory:
 | File | What it gives you |
 |---|---|
 | `packages/nestjs-neo4jsonapi/src/core/migrator/services/migrator.service.ts` | The `:Migration` contract, the version comparison, and the two uniqueness constraints. |
-| `apps/api/src/neo4j.migrations` | The four migrations a restored-empty database receives. |
+| `apps/api/src/neo4j.migrations` | The six migrations a restored-empty database receives. |
 | `apps/api/src/neo4j.migrations/queries/migration.queries.ts` | The `MERGE`-on-fixed-id shape that makes a re-run idempotent. |
 | `scripts/e2e.sh` | A worked example of worker-first startup, and why. |
 | `apps/web/tests/scripts/e2e-db.mjs` | `recreate` (destructive) and `check` (the readiness signal). |

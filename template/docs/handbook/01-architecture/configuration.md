@@ -257,7 +257,9 @@ else in the repository.
 | Variable | Default | In `.env.example` |
 |---|---|---|
 | `JWT_SECRET` | `""` | yes |
-| `JWT_EXPIRES_IN` | `1h` | yes (`1d`) |
+| `JWT_EXPIRES_IN` | `15m` | yes |
+| `JWT_REFRESH_IDLE` | `30d` | yes |
+| `JWT_REFRESH_MAX` | `365d` | yes |
 | `ALLOW_REGISTRATION` | `true` unless `false` | no |
 | `NEXT_PUBLIC_REGISTRATION_MODE` / `REGISTRATION_MODE` | `open` | yes (the public one) |
 | `TOTP_ENCRYPTION_KEY` | `""` | yes |
@@ -323,8 +325,6 @@ only the API-key form.
 |---|---|---|
 | `CONSOLE_ENABLED` | `false` unless exactly `true` | yes (`true`) |
 | `LOG_LEVEL` | `""` — each transport supplies its own default | no |
-| `DEBUG_LOGGING_ENABLED` | `false` | yes |
-| `DEBUG_LOG_PATH` | `./logs` | yes |
 | `LOKI_ENABLED` | `false` unless `true` | yes (`true`) |
 | `LOKI_HOST` | `http://localhost:3100` | yes |
 | `LOKI_USERNAME`, `LOKI_PASSWORD` | `""` | commented out |

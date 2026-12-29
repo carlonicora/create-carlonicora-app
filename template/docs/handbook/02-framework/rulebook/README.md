@@ -15,7 +15,7 @@ Three rules govern them:
    and an HTML comment naming the plugin, the skill, the version and the date it
    was taken from. An edit made here is lost on the next sync.
 2. **They are re-copied when the plugin updates.** The copies in this repository
-   were taken from `nja` version 1.38.0.
+   were taken from `nja` version 1.41.0.
 3. **The handbook path checker skips them.** Their inline path citations point at
    the plugin's own tree, not at this repository, so validating them here would
    fail on every line.
@@ -23,7 +23,7 @@ Three rules govern them:
 Fix a rule in the plugin, then re-copy. The plugin is the source of truth; this
 directory is a snapshot.
 
-### What the copies cite, and the one redaction
+### What the copies cite
 
 **A path named inside a copy may not exist here.** The copies were written
 against the plugin's own tree and the applications it was written for, not
@@ -36,13 +36,8 @@ before the cited-path and relative-link checks every authored page goes through.
 Read a citation inside a copy as a rule about where something belongs, not as a
 promise that the file is there.
 
-**One line is redacted, and only one.** The reference-values line of
-[Typography Roles](frontend/05-typography.md) named another product's stylesheet
-and the same missing docs/UI.md; the citation was cut back to this repository's
-own `apps/web/src/app/globals.css`. The HTML comment at the top of that file
-records the change. Every other copy is byte-identical to the plugin's
-reference, so a diff against the plugin should report that one line and nothing
-else.
+**Nothing is redacted.** Below its header, every copy is byte-identical to the
+plugin's reference, so a diff against the plugin should report nothing.
 
 ## Routing table
 

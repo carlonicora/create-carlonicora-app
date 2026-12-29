@@ -221,9 +221,9 @@ same matrix and writes back to `apps/api/src/rbac/permissions.ts` — the path i
 - `apps/web/src/features/essentials/search/SearchModule.ts` carries a placeholder
   `moduleId` that is in no map, so a permission check against `Modules.Search` always
   denies.
-- `ModuleId` holds eight entries while `apps/web/src/config/Bootstrapper.ts` registers 55
-  modules. The other 47 registry entries carry whatever `moduleId` the package's module
-  functions set, and the template seeds `(Module)` nodes for only the eight.
+- `ModuleId` holds twenty-six entries while `apps/web/src/config/Bootstrapper.ts`
+  registers more modules than that. The other registry entries carry whatever
+  `moduleId` the package's module functions set.
 - I did not examine the API-side guard that enforces the same matrix, the `perm` DSL's
   full surface, or `checkPermissionsFromServer`'s `try`/`catch` fallback branch, which is
   unreachable because `String.prototype.split` does not throw.

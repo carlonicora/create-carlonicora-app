@@ -19,7 +19,7 @@ it and what holding it grants.
 | Variable | Set in | Grants |
 |---|---|---|
 | `JWT_SECRET` | env file / platform | Signs and verifies **every** access token. Holding it means minting a valid session for any user. Read by `JwtModule.registerAsync` in `packages/nestjs-neo4jsonapi/src/core/core.module.ts`. |
-| `JWT_EXPIRES_IN` | env file / platform | Not a secret, but it sets how long a leaked token stays usable. `.env.example` ships `1d`. |
+| `JWT_EXPIRES_IN` | env file / platform | Not a secret, but it sets how long a leaked sign-in token stays usable. `.env.example` ships `15m`. `JWT_REFRESH_IDLE` (`30d`) and `JWT_REFRESH_MAX` (`365d`) set how long a leaked refresh token stays usable. |
 
 `.env.example` seeds `JWT_SECRET` with the literal `{{name}}_SECRET`. That value
 is in every scaffolded app and is therefore public knowledge. Replacing it is the
@@ -178,7 +178,7 @@ Two operational consequences of the storage-state rule:
   bearer token. **playwright-report/** and **test-results/** are ignored for
   that reason as well as for size.
 - A session token attached to an issue is a live credential until it expires —
-  `JWT_EXPIRES_IN` days by default.
+  `JWT_EXPIRES_IN` (15 minutes by default).
 
 ## Rotation
 

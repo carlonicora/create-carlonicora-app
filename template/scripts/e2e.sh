@@ -188,11 +188,13 @@ layout() {
 
   # What the shard's own processes need to find each other. Set on the command
   # line of every process, which beats their `dotenv` load of the root .env.
+  # JWT_EXPIRES_IN is set to 1h per shard so a run longer than the 15m default keeps its token.
   SHARD_ENV=(
     NEO4J_DATABASE="${TEST_DB}"
     REDIS_QUEUE="${SHARD_QUEUE}"
     API_URL="${API_URL_E2E}"
     APP_URL="${WEB_URL_E2E}/"
+    JWT_EXPIRES_IN="1h"
   )
 
   # What the shard's Playwright process reads (tests/e2e.env.ts).
@@ -387,7 +389,7 @@ check_network() {
 }
 
 # The api and the web build import the workspace packages, so their dist output
-# must exist before either compiles. `...^<app>` is turbo's "everything <app>
+# must exist before either compiles. `<app>^...` is turbo's "everything <app>
 # depends on, but not <app> itself", so this adapts to whatever packages the
 # project actually has instead of naming them here and rotting. Turbo caches it,
 # so it is a no-op after the first run. The two apps are deliberately NOT built
@@ -395,8 +397,8 @@ check_network() {
 # exported into them, which turbo's strict env mode would filter out.
 echo "==> [e2e] building workspace packages"
 pnpm turbo run build \
-  --filter=...^{{name}}-api \
-  --filter=...^{{name}}-web > >(tag "packages") 2>&1 \
+  --filter={{name}}-api^... \
+  --filter={{name}}-web^... > >(tag "packages") 2>&1 \
   || { echo "[e2e] workspace package build failed"; exit 1; }
 
 echo "==> [e2e] recreating test databases (${SHARDS})"

@@ -32,5 +32,8 @@ bootstrap({
   // Offline mode: the replay marker and the offline-change-sets service. The receiving
   // route is src/features/essentials/offline-change-set. Library default is off.
   offline: { changeSets: true },
+  // Every session request is checked against the caller's role in the token's
+  // company; a write route with no @ModuleACL section stops the boot.
+  permissions: { enforce: true },
   openApi: getOpenApiConfig(),
 });

@@ -252,9 +252,10 @@ throws the same 401 when a `@Roles` requirement is not met — note that this is
 On the browser side, `apps/web/src/proxy.ts` gets there first for page
 navigations: a missing or nearly-expired `token` triggers a refresh against
 `auth/refreshtoken/<refreshToken>` first, and then no `refreshToken` cookie, or a
-refresh that failed, on a non-public path is a redirect to `/login`. A 401 reaching
-`callApi` therefore means the refresh itself failed or the call was made with an
-explicitly passed token.
+refresh the API refused, on a non-public path is a redirect to `/login`. A refresh
+that cannot reach the API keeps both cookies and lets the request through. A 401
+reaching `callApi` therefore means the refresh itself failed or the call was made
+with an explicitly passed token.
 
 ### Validation failure
 

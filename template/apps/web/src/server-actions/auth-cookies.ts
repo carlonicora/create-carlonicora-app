@@ -1,7 +1,6 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { gzip } from "pako";
 import { SECURE_COOKIES } from "@/utils/cookieSecurity";
 
 export async function updateToken(params: {
@@ -11,15 +10,6 @@ export async function updateToken(params: {
   companyId?: string;
   roles?: string[];
   features?: string[];
-  modules?: {
-    id: string;
-    permissions: {
-      create: boolean | string;
-      read: boolean | string;
-      update: boolean | string;
-      delete: boolean | string;
-    };
-  }[];
 }): Promise<void> {
   if (params.token)
     (await cookies()).set({
@@ -79,19 +69,6 @@ export async function updateToken(params: {
       secure: SECURE_COOKIES,
       expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
     });
-
-  if (params.modules) {
-    const compressedValue = Buffer.from(gzip(JSON.stringify(params.modules))).toString("base64");
-
-    (await cookies()).set({
-      name: "modules",
-      value: JSON.stringify(compressedValue),
-      httpOnly: true,
-      path: "/",
-      secure: SECURE_COOKIES,
-      expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
-    });
-  }
 }
 
 export async function removeToken(): Promise<void> {
@@ -113,6 +90,7 @@ export async function removeToken(): Promise<void> {
   (await cookies()).delete({
     name: "features",
   });
+  // Clears the modules cookie that sessions created before its removal still carry.
   (await cookies()).delete({
     name: "modules",
   });

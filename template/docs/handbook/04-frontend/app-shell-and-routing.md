@@ -307,7 +307,7 @@ API prefixes, the build output, and any path containing a dot.
 ## ServerSession
 
 `ServerSession` (exported from `@carlonicora/nextjs-jsonapi/server`) is the server-side
-half of the session and reads nothing but cookies:
+half of the session. It reads cookies, except for module permissions, which come from the API:
 
 | Method | Cookie | Behaviour |
 |---|---|---|
@@ -316,7 +316,7 @@ half of the session and reads nothing but cookies:
 | `userId()` / `companyId()` | `userId`, `companyId` | Returns the value or `""` |
 | `hasRole(roleId)` | `roles` | `String.includes` against the raw JSON array string |
 | `hasFeature(featureId)` | `features` | Same substring test |
-| `hasPermissionToModule({module, action, data})` | `features` + `modules` | Feature test first, then `ungzip` + base64 decode of `modules`, then `checkPermissionsFromServer` |
+| `hasPermissionToModule({module, action, data})` | `features` | Feature test first, then the user's modules from `users/me/full` (fetched once per request, React `cache`), then `checkPermissionsFromServer` |
 | `checkPermission(...)` | as above | Calls `hasPermissionToModule` and `redirect("/401")` on failure |
 
 Every method but `read()` awaits cookies, so call them in pages and leaves, never in a

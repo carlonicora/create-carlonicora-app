@@ -53,6 +53,9 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=4096
 
+      - name: Check RBAC paths
+        run: pnpm --filter {{name}}-api generate:rbac-paths:check
+
       - name: Build Web
         run: pnpm --filter {{name}}-web build
         env:

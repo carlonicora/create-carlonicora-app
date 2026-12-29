@@ -1,4 +1,3 @@
-import { gzipSync } from "node:zlib";
 import type { Browser } from "@playwright/test";
 import { E2E } from "../e2e.env";
 
@@ -16,7 +15,6 @@ export type Session = {
   companyId?: string;
   roleIds: string[];
   featureIds: string[];
-  modules: { id: string; permissions: unknown }[];
 };
 
 type JsonApiResource = {
@@ -79,14 +77,6 @@ export async function login(params: { email: string; password: string }): Promis
     // form too so a descriptor rename does not silently yield an empty session.
     roleIds: relatedIds(user, "roles", "role"),
     featureIds: relatedIds(company, "features", "feature"),
-    modules: relatedIds(user, "modules", "module")
-      .map((id) => included.find((resource) => resource.id === id))
-      .filter((resource): resource is JsonApiResource => !!resource)
-      // The module serialiser puts permissions in `meta`, not `attributes` (the app's
-      // own Module.rehydrate reads jsonApi.meta.permissions). Read from attributes, every
-      // planted module carries undefined permissions and a server-side permission
-      // check (checkPermissionsFromServer) throws on the page.
-      .map((resource) => ({ id: resource.id, permissions: resource.meta?.permissions })),
   };
 }
 
@@ -99,12 +89,13 @@ export async function login(params: { email: string; password: string }): Promis
  * and the e2e web server is a production build served over plain http, so the
  * browser would reject every one of them. Playwright's cookie jar is not
  * subject to that rule. The VALUES are still entirely the api's — the token,
- * the roles and the modules all come out of the login response above.
+ * the roles and the features all come out of the login response above.
  *
  * The names, encodings and httpOnly flags mirror the library's `updateToken`
  * (features/auth/utils/AuthCookies.ts) exactly, because that is what
  * `ServerSession` reads back on the server: `roles` is a JSON array string that
- * `hasRole` substring-matches, and `modules` is gzip + base64 + JSON-quoted.
+ * `hasRole` substring-matches. Module permissions are not a cookie: ServerSession
+ * reads them from the api (users/me/full).
  */
 /**
  * The dehydrated `currentUser` the app keeps in localStorage.
@@ -163,13 +154,6 @@ export async function loginAndSaveState(params: {
   if (session.refreshToken)
     cookies.push({ ...base, name: "refreshToken", value: session.refreshToken, httpOnly: true });
   if (session.companyId) cookies.push({ ...base, name: "companyId", value: session.companyId, httpOnly: true });
-  if (session.modules.length)
-    cookies.push({
-      ...base,
-      name: "modules",
-      value: JSON.stringify(gzipSync(Buffer.from(JSON.stringify(session.modules))).toString("base64")),
-      httpOnly: true,
-    });
 
   await context.addCookies(cookies);
 

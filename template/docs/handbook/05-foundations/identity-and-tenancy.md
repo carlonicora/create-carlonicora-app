@@ -376,10 +376,11 @@ entity.
 Refresh is the application's job, not the package's. `apps/web/src/proxy.ts`
 decodes the access token, and when it is missing or close to expiry it calls
 `{API_URL}auth/refreshtoken/<refreshToken>` itself and re-sets the `token`
-cookie on the response. It does this before anything else, so a failed refresh
-counts as no session: the proxy clears both session cookies and, on a
-non-public path, redirects to `/login` with a `callbackUrl`. The frontend
-package never refreshes.
+cookie on the response. It does this before anything else, so a refused refresh
+(any answer that is not ok) counts as no session: the proxy clears both session
+cookies and, on a non-public path, redirects to `/login` with a `callbackUrl`. A
+refresh whose request throws (API unreachable) keeps both cookies and lets the
+request through. The frontend package never refreshes.
 
 ## Background jobs
 
@@ -401,7 +402,7 @@ default simple deletion runs. The handler interface also carries a
 
 ## Permissions and gating
 
-Four of the eight module ids `apps/api/src/rbac/module-id.map.json` seeds belong
+Four of the module ids in `apps/api/src/rbac/module-id.map.json` belong
 to this chapter: `Auth`, `Company`, `Role` and `User`. The two roles
 `packages/shared/src/const/system.roles.id.ts` declares are `Administrator` and
 `CompanyAdministrator`, both seeded by
@@ -437,7 +438,9 @@ client-side gate is in `docs/handbook/04-frontend/access-control.md`.
 | Variable | Config key | Default | Read by |
 |---|---|---|---|
 | `JWT_SECRET` | `jwt.secret` | `""` | Session signing, every guard |
-| `JWT_EXPIRES_IN` | `jwt.expiresIn` | `"1h"` in `packages/nestjs-neo4jsonapi/src/config/base.config.ts`, `"1d"` in `.env.example` | Access token lifetime |
+| `JWT_EXPIRES_IN` | `jwt.expiresIn` | `"15m"` | Sign-in (access) token lifetime |
+| `JWT_REFRESH_IDLE` | `jwt.refreshIdle` | `"30d"` | Refresh token idle lifetime: each refresh slides it forward |
+| `JWT_REFRESH_MAX` | `jwt.refreshMax` | `"365d"` | Refresh token maximum session lifetime: the slide never passes it |
 | `ALLOW_REGISTRATION` | `auth.allowRegistration` | `true` unless set to `"false"` | `AuthService.register` |
 | `NEXT_PUBLIC_REGISTRATION_MODE` / `REGISTRATION_MODE` | `auth.registrationMode` | `"open"` | `AuthService.register`; accepts `open`, `closed`, `waitlist` |
 | `NEXT_PUBLIC_DISCORD_CLIENT_ID` | `discord.clientId` | `""` | `AuthDiscordService`, and the sign-in button on the web side |
@@ -504,9 +507,6 @@ application shell.
   `packages/nextjs-jsonapi/src/` contains no reference to any of the three
   strings. A user who belongs to more than one company cannot complete login in
   {{display}} as shipped without building that screen.
-- `JWT_EXPIRES_IN` disagrees between `.env.example` (`"1d"`) and the fallback in
-  `packages/nestjs-neo4jsonapi/src/config/base.config.ts` (`"1h"`). The env file wins at runtime; the fallback only
-  applies when the variable is unset.
 - `UserService.sendInvitationEmail` hard-codes the `en` locale segment in the
   invitation link and passes `"en"` as the email locale, ignoring the caller's
   language. `UserService.createUser` builds the same `en` link but does pass

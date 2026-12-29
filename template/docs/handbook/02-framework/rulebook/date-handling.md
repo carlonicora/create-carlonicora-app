@@ -3,7 +3,7 @@ title: Date and DateTime Handling (cross-cutting)
 section: 02-framework
 ---
 
-<!-- Copied verbatim from the nja plugin, skill nja-architecture, version 1.38.0, on 2026-12-06. Do not edit here; re-copy when the plugin updates. -->
+<!-- Copied verbatim from the nja plugin, skill nja-architecture, version 1.41.0, on 2026-12-29. Do not edit here; re-copy when the plugin updates. -->
 
 ---
 id: date-handling

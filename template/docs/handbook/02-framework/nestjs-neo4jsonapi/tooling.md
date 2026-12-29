@@ -175,9 +175,11 @@ matters: `apps/api/scripts/build-module-id-map.ts` reads the `ModuleId` enum fro
 |---|---|
 | `--dir <path>` | `dist/features` |
 | `--output <path>` | `src/features/rbac/module-relationships.map.ts` |
-| `--skip <names>` | empty, on top of the built-in skip list |
+| `--skip <names>` | the sections with no entity (`Billing`, `Analytics`, `KeyConcept`, `Handbook`, `OAuthClient`, `Blog`), on top of the built-in skip list |
 | `--max-depth <n>` | `4` |
 | `--module-id-map <path>` | `src/rbac/module-id.map.json` |
+| `--permissions <path>` | `dist/rbac/permissions.js`, whose scoped paths are checked against the map |
+| `--check` | passed by `generate:rbac-paths:check`: verifies the map and writes nothing |
 
 **It scans compiled JavaScript, not TypeScript.** `--dir` defaults to
 `dist/features`, and the scanner `require()`s each `.js` file and looks for
@@ -202,7 +204,7 @@ header saying not to edit it by hand.
 goes the other way: it reads the **live** RBAC state out of Neo4j and writes
 `apps/api/src/rbac/permissions.ts`. The heavy lifting is `dumpRbacMatrix()` in
 the package; the script supplies the environment, the driver, the `ModuleId` and
-`RoleId` enums from `packages/shared`, and the output path.
+`RoleId` enums from `packages/shared`, the file header and the output path.
 
 Two moments call for it, per the script's own header: setting up a new
 environment that has no `permissions.ts` yet, and after editing permissions
@@ -370,9 +372,6 @@ they move with the submodule.
 
 - `generate-rbac-paths` reads `dist/features`, so its output is only as fresh as
   the last `pnpm build`. Nothing in the script checks that.
-- The template's generated `apps/api/src/features/rbac/module-relationships.map.ts`
-  has an entry for every module and an empty path array for all of them, which
-  is what a scan of a `dist` containing no app features produces.
 - `packages/nestjs-neo4jsonapi/scripts/generate-module/tsconfig.json` sets
   `strict: true` while the root config sets `strict: false`. The generator is
   compiled under stricter rules than the library it generates code for.

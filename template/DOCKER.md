@@ -50,7 +50,7 @@ The {{name}} monorepo uses Docker Compose to run three application services:
 - CPU usage consistently >80%
 - Many requests per second (>500 req/sec)
 
-**Resource profile:** CPU-intensive, stateless (easy to scale horizontally)
+**Resource profile:** CPU-intensive. Run exactly ONE copy: the API is not safe to scale horizontally yet (see [API Service Scaling](#api-service-scaling))
 
 #### Worker Service (NestJS)
 **What it does:**
@@ -782,6 +782,15 @@ Each service has different scaling characteristics:
 - High request queue
 - Connection timeouts
 
+> **Not supported yet: run exactly ONE API copy.** The API keeps state per process, so a
+> second copy behind a load balancer breaks things:
+> - Live updates sent by the API reach only the browsers connected to the copy that sent
+>   them. Updates sent by the worker are fine: they go through Redis.
+> - Rate-limit counters are per copy, so every limit is effectively multiplied.
+> - AI-connection edits reach the other copy up to 60s late.
+>
+> The steps below describe the target setup once the API shares that state.
+
 **Scaling Strategy:**
 ```bash
 # Add more API instances behind load balancer
@@ -798,7 +807,7 @@ docker compose up api -d
 ```
 
 **How it works:**
-- Each API instance is stateless
+- Each API instance is stateless (not true yet, see the note above)
 - All connect to same Neo4j/Redis/MinIO
 - Load balancer distributes requests (round-robin, least-connections, etc.)
 - Share same JWT_SECRET for authentication
@@ -1416,7 +1425,9 @@ S3_REGION=your-region                 # REQUIRED: Region
 # AUTHENTICATION (REQUIRED)
 # =============================================================================
 JWT_SECRET=your-jwt-secret       # REQUIRED: JWT secret (min 32 characters)
-JWT_EXPIRES_IN=7d                # OPTIONAL: JWT expiration (default: 7d)
+JWT_EXPIRES_IN=15m               # OPTIONAL: sign-in token lifetime (default: 15m)
+JWT_REFRESH_IDLE=30d             # OPTIONAL: refresh token idle lifetime (default: 30d)
+JWT_REFRESH_MAX=365d             # OPTIONAL: refresh token maximum session lifetime (default: 365d)
 
 # =============================================================================
 # WEB PUSH - VAPID (REQUIRED)

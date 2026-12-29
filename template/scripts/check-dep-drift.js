@@ -86,7 +86,7 @@ const OVERLAP_ALLOWLIST = {
   ],
   web: [
     "@hookform/resolvers", "clsx", "date-fns", "jotai", "lucide-react",
-    "next-themes", "pako", "tailwind-merge", "tw-animate-css",
+    "next-themes", "sonner", "tailwind-merge", "tw-animate-css",
   ],
 };
 

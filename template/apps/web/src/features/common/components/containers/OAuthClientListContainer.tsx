@@ -15,7 +15,7 @@ import {
 } from "@carlonicora/nextjs-jsonapi/components";
 import { OAuthClientInterface, OAuthService } from "@carlonicora/nextjs-jsonapi/core";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useCallback, useState } from "react";
 
 /**

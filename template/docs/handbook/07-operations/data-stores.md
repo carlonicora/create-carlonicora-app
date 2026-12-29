@@ -292,7 +292,7 @@ requires free space of at least 1 GB or 10% of the volume, whichever is smaller.
 | `packages/nestjs-neo4jsonapi/src/core/neo4j/services/neo4j.service.ts` | Driver construction, pool settings, `initQuery()`. |
 | `packages/nestjs-neo4jsonapi/src/core/neo4j/abstracts/abstract.repository.ts` | The boot-time constraint and fulltext-index creation. |
 | `packages/nestjs-neo4jsonapi/src/core/migrator/services/migrator.service.ts` | The `:Migration` node contract and the discovery order. |
-| `apps/api/src/neo4j.migrations` | The four migrations a fresh database receives. |
+| `apps/api/src/neo4j.migrations` | The six migrations a fresh database receives. |
 | `packages/nestjs-neo4jsonapi/src/core/queue/queue.module.ts` | The BullMQ prefix and the always-registered queues. |
 | `packages/nestjs-neo4jsonapi/src/core/cache/services/cache.service.ts` | The namespaced key layout and why it is namespaced. |
 | `packages/nestjs-neo4jsonapi/src/core/redis/services/redis.client.storage.service.ts` | Presence keys and the SET NX PX lock. |

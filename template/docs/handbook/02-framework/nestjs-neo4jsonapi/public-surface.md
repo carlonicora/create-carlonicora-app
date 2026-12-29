@@ -235,7 +235,6 @@ infrastructure tier in one call. Each module is also exported individually.
 | `ModelManagerModule` | `packages/nestjs-neo4jsonapi/src/core/model-manager` | `ModelManagerService`, `getModelLoader` |
 | `OnnxRuntimeModule` | `packages/nestjs-neo4jsonapi/src/core/onnx-runtime` | `OnnxRuntimeService` |
 | `AppModeModule` | `packages/nestjs-neo4jsonapi/src/core/appmode` | `AppMode`, `AppModeConfig` |
-| `DebugModule` | `packages/nestjs-neo4jsonapi/src/core/debug` | `DebugLoggerService` |
 
 `core/index.ts` narrows two re-exports on purpose: the model-manager
 configuration types are withheld because they collide with the Neo4j

@@ -180,7 +180,7 @@ disk it needs, and which `MODEL_*` variables tune the cache — is in
 `docker-compose.yml` defines a YAML anchor, `x-api-worker-shared-env`
 (`&api_worker_shared_env`), and both `api` and `worker` merge it with `<<:`.
 It carries everything the two processes must agree on: `NEO4J_*`, `REDIS_*`,
-`JWT_SECRET` and `JWT_EXPIRES_IN`, `VAPID_*`, `EMAIL_*`, `LOKI_*`,
+`JWT_SECRET`, `JWT_EXPIRES_IN`, `JWT_REFRESH_IDLE` and `JWT_REFRESH_MAX`, `VAPID_*`, `EMAIL_*`, `LOKI_*`,
 `CONSOLE_ENABLED`, `TEMPO_*`, `S3_*`, `AI_*`, `TRANSCRIBER_*` and `EMBEDDER_*`.
 Anything api-only — `CACHE_*`, `RATE_LIMIT_*`, `CORS_*`, `PORT` — is declared on
 the `api` service alone.

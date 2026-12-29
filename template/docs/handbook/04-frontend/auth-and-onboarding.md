@@ -55,50 +55,36 @@ established or refreshed. Every cookie is written with `path: "/"` and
 | `companyId` | `true` | 365 days | Plain UUID |
 | `roles` | `true` | 365 days | `JSON.stringify(string[])` |
 | `features` | `true` | 365 days | `JSON.stringify(string[])` |
-| `modules` | `true` | 365 days | gzip, then base64, then `JSON.stringify` of that string |
 
-`removeToken` deletes all seven.
+`removeToken` deletes all six, plus the legacy `modules` cookie (below).
 
 Two cookies are written elsewhere and are not part of this inventory: `sidebar_state`,
 read by `ServerSession.read()` into the session that seeds `SidebarProvider` (the sidebar
 opens unless it is `"false"`), and `reloadData`, set by the proxy after a successful
 token refresh.
 
-### The `modules` encoding, and why it must stay in lockstep
+### Module permissions are not a cookie
 
-The per-module permission matrix is too large for a cookie uncompressed, so
-`updateToken` does:
+There is no `modules` cookie. `ServerSession.hasPermissionToModule` (and `checkPermission`,
+which calls it) reads the user's module permissions from the API, `users/me/full` through
+`UserService.findFullUser`, once per request: the call is wrapped in React `cache`, so
+every permission check in the same render shares one fetch. `updateToken` takes no
+`modules` field.
 
-```ts
-const compressedValue = Buffer.from(gzip(JSON.stringify(params.modules))).toString("base64");
-// …value: JSON.stringify(compressedValue)
-```
+Before @carlonicora/nextjs-jsonapi 6.32.1 the permission matrix travelled in a gzipped,
+base64-encoded `modules` cookie. Once the matrix grew past the browser's 4096-byte cookie
+limit the browser dropped the cookie silently, every permission check returned `false`,
+and non-admin users were locked out of every page.
 
-`gzip` comes from `pako`. The app owns this encode. The **package** owns the decode, in
-`ServerSession.hasPermissionToModule`:
-
-```ts
-JSON.parse(ungzip(Buffer.from(rawModules, "base64"), { toText: true }));
-```
-
-Nothing links the two beyond convention: they are in different repositories, there is no
-shared helper, and no test covers the round trip. Change the compression, the encoding or
-the cookie name on either side and every server-side permission check silently returns
-`false` — `hasPermissionToModule` throws nothing, it just cannot find the module.
-
-Note the asymmetry: the app wraps the base64 string in `JSON.stringify`, so the stored
-value carries surrounding double quotes, while the package feeds the raw cookie value
-straight to `Buffer.from(..., "base64")`. It works because a base64 decoder discards
-characters outside its alphabet. It is not a designed behaviour, and the e2e suite's
-`apps/web/tests/support/auth.ts` reproduces the quoting deliberately so its planted
-cookies match.
+`removeToken` still deletes `modules`, so sessions created before the change lose the
+stale cookie on logout.
 
 ## The flows
 
 **Password login.** `AuthService.login` posts to the auth endpoint. If the response
 carries a `pendingToken` field, two-factor is required (below); otherwise the package
 calls `updateToken` with the token, the refresh token, the user and company ids, the role
-ids, the company feature ids and the module permission list, and sets the client user.
+ids and the company feature ids, and sets the client user.
 
 **Registration.** `AuthService.register` takes an `AuthInput`. `configureLogin` in
 `apps/web/src/config/instrumentation-env.ts` passes `registrationMode` from
@@ -206,7 +192,7 @@ it.
 (`apps/web/src/features/common/components/session/AppShell.tsx`) that both authenticated
 layouts render, is a different thing: it refreshes
 the *user document* (roles, features, module permissions) by calling
-`UserService.findFullUser` and writing the result back through `updateToken`. It does not
+`UserService.findFullUser` and writing the roles and features back through `updateToken`. It does not
 touch the JWT.
 
 ## Onboarding
@@ -255,7 +241,7 @@ steps to DOM selectors, and a navigation invalidates all of them at once.
 
 | File | Why |
 |---|---|
-| `apps/web/src/server-actions/auth-cookies.ts` | The seven cookies, their flags and the `modules` encode |
+| `apps/web/src/server-actions/auth-cookies.ts` | The six cookies, their flags, and the legacy `modules` delete |
 | `apps/web/src/proxy.ts` | The only token refresh in the app |
 | `apps/web/src/config/instrumentation-env.ts` | `configureAuth`, `configureLogin`, `configureRoles` |
 | `apps/web/src/config/waitlist.config.ts` | The waitlist copy and questionnaire |
@@ -268,9 +254,6 @@ steps to DOM selectors, and a navigation invalidates all of them at once.
 
 ## Gaps and drift
 
-- The `modules` cookie encode lives in the app and the decode in the package, with no
-  shared constant and no round-trip test. The `JSON.stringify` wrapper on the base64
-  string survives only because base64 decoding ignores the quotes.
 - `configureLogin` is called with `useInternalAuth: true` hard-coded and no
   `allowRegistration`, so that flag falls back to `true` regardless of
   `NEXT_PUBLIC_REGISTRATION_MODE`.

@@ -3,7 +3,7 @@ title: Frontend: Services
 section: 02-framework
 ---
 
-<!-- Copied verbatim from the nja plugin, skill nja-architecture, version 1.38.0, on 2026-12-06. Do not edit here; re-copy when the plugin updates. -->
+<!-- Copied verbatim from the nja plugin, skill nja-architecture, version 1.41.0, on 2026-12-29. Do not edit here; re-copy when the plugin updates. -->
 
 ---
 id: frontend-03-services
@@ -87,6 +87,7 @@ Read this file when:
 | Get by relationship | GET | `/users/:id/galleries` |
 | Create | POST | `/galleries` |
 | Update | PUT | `/galleries/:id` |
+| Partial update | PATCH | `/galleries/:id` |
 | Delete | DELETE | `/galleries/:id` |
 | Add related with meta | POST | `/galleries/:id/persons/:personId` |
 
@@ -193,6 +194,21 @@ export class GalleryService extends AbstractService {
     return this.callApi({
       type: Modules.Gallery,
       method: HttpMethod.PUT,
+      endpoint: new EndpointCreator({
+        endpoint: Modules.Gallery,
+        id: params.id,
+      }).generate(),
+      input: params,  // Model.createJsonApi() handles conversion
+    });
+  }
+
+  /**
+   * PATCH partial update gallery
+   */
+  static async patch(params: GalleryInput): Promise<GalleryInterface> {
+    return this.callApi({
+      type: Modules.Gallery,
+      method: HttpMethod.PATCH,
       endpoint: new EndpointCreator({
         endpoint: Modules.Gallery,
         id: params.id,

@@ -38,7 +38,7 @@ spread, and `SystemRoles` keeps naming only the two the framework seeds.
 
 | File | Holds | Rule |
 |---|---|---|
-| `packages/shared/src/const/module.id.ts` | eight framework module UUIDs — `Auth`, `Company`, `Feature`, `Notification`, `Role`, `S3`, `User`, `HowTo` — plus the `ModuleId` type | must stay in sync with the seed migration |
+| `packages/shared/src/const/module.id.ts` | twenty-six module UUIDs: the eight framework modules, `Skill` and the library sections the permission gate checks, plus the `ModuleId` type | must stay in sync with the seed migrations |
 | `packages/shared/src/const/roles.id.ts` | the app's role catalogue | extend here, not in `system.roles.id.ts` |
 | `packages/shared/src/const/system.roles.id.ts` | the two framework role UUIDs | do not edit |
 

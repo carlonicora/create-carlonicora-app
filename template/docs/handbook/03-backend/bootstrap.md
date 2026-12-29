@@ -81,6 +81,7 @@ Declared in `packages/nestjs-neo4jsonapi/src/bootstrap/bootstrap.options.ts`.
 | `howTo` | `HowToModuleConfig` | none | Forwarded to `FoundationsModule.forRoot`. `publicRoutes: true` mounts `HowToPublicController` and its unauthenticated `public/howtos/*` routes; omitted, only the authenticated controller exists. The template passes `{ publicRoutes: true }`. |
 | `openApi` | `OpenApiOptions` | none | See below. Unless `enableSwagger` is true, `setupOpenApiDocs` returns immediately. |
 | `rbac` | `RbacMatrix` | none | **Declared and never read.** See the next section. |
+| `permissions` | `{ enforce: boolean }` | off | `enforce: true` checks every session request against the caller's permission on the route's `@ModuleACL` section, and audits the routes at boot. The template turns it on. See [RBAC and permissions](rbac-and-permissions.md). |
 | `securityService` | `Type<SecurityService>` | base `SecurityService` | Injected into `CoreModule.forRoot`. A subclass lets an app widen JWT claims or role checks. |
 | `aiSourceQuery` | `Type<AiSourceQueryProvider>` | none | App-supplied source scoping for AI retrieval over chunks, atomic facts and key concepts. |
 | `migrator` | `boolean` | `true` | `false` skips `MigratorModule` inside `CoreModule`, for an app that runs its own migrations. |
@@ -101,7 +102,7 @@ it to `RBAC_MATRIX_TOKEN`; `RbacReconcilerService` injects that token
 optionally.
 
 So the matrix reaches the reconciler through one route only: the
-`RbacModule.register({ moduleUserPaths, rbac, devMode })` call inside
+`RbacModule.register({ moduleUserPaths, rbac, moduleIds, importLines, devMode })` call inside
 `apps/api/src/features/features.modules.ts`, which arrives via `appModules`.
 Passing `rbac` to `bootstrap()` instead would compile, would look correct, and
 would do nothing. Do not.
@@ -242,15 +243,18 @@ hook.
 ## The app's aggregator
 
 `apps/api/src/features/features.modules.ts` is the single module the template
-hands to `appModules`, and it registers exactly two things:
+hands to `appModules`, and it registers three things:
 
 ```ts
 @Module({
   imports: [
     SearchModule,
+    OfflineChangeSetModule,
     RbacModule.register({
       moduleUserPaths: MODULE_USER_PATHS,
       rbac,
+      moduleIds,
+      importLines: RBAC_IMPORT_LINES,
       devMode: process.env.NODE_ENV !== "production",
     }),
   ],
@@ -258,8 +262,9 @@ hands to `appModules`, and it registers exactly two things:
 export class FeaturesModules {}
 ```
 
-`SearchModule` is the only feature module the template ships — see
-[Module anatomy](module-anatomy.md). `RbacModule.register` binds the matrix and
+`SearchModule` is the example feature module — see
+[Module anatomy](module-anatomy.md) — and `OfflineChangeSetModule` receives the
+changes a user made offline. `RbacModule.register` binds the matrix and
 the module-user paths, and `devMode` adds the `_dev/rbac/matrix` controller
 outside production. Every module you generate goes into this `imports` array;
 nothing else in the app reaches `bootstrap()`.

@@ -3,7 +3,7 @@ title: Typography Roles (text styling)
 section: 02-framework
 ---
 
-<!-- Copied from the nja plugin, skill nja-architecture, version 1.38.0, on 2026-12-06, with one redaction: the reference-values line cited another product's stylesheet and a docs/UI.md that does not exist here, so the citation was reduced to this repository's own stylesheet. Do not edit here; re-copy when the plugin updates. -->
+<!-- Copied verbatim from the nja plugin, skill nja-architecture, version 1.41.0, on 2026-12-29. Do not edit here; re-copy when the plugin updates. -->
 
 ---
 id: frontend-05-typography
@@ -93,7 +93,7 @@ DetailField:   { label: string; value?: ReactNode; horizontal?: boolean; labelWi
 
 ## TEXT-COLOR TOKENS
 
-Reference values (`apps/web/src/app/globals.css`; per-app values may differ):
+Reference values (from an app's `apps/web/src/app/globals.css`; per-app values may differ — check the app's `docs/UI.md`):
 
 | Token | Class | Light | Dark |
 |-------|-------|-------|------|

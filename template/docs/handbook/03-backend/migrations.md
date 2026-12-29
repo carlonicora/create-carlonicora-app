@@ -281,7 +281,9 @@ The template leaves it unset, so the default `true` applies.
 | `apps/api/src/neo4j.migrations/20250901_002.ts` | The eight modules and their default permissions. |
 | `apps/api/src/neo4j.migrations/20250901_003.ts` | The permission grants. |
 | `apps/api/src/neo4j.migrations/20250901_004.ts` | The platform administrator and why it has no company. |
-| `packages/shared/src/const/module.id.ts` | The UUIDs `20250901_002.ts` seeds, with the sync instructions. |
+| `apps/api/src/neo4j.migrations/20250901_005.ts` | The `Skill` section. |
+| `apps/api/src/neo4j.migrations/20250901_006.ts` | The other library sections the permission gate checks. |
+| `packages/shared/src/const/module.id.ts` | The UUIDs `20250901_002.ts`, `20250901_005.ts` and `20250901_006.ts` seed, with the sync instructions. |
 | `apps/api/src/rbac/permissions.ts` | The matrix whose `default` rows must match `20250901_002.ts`. |
 
 ## Gaps and drift

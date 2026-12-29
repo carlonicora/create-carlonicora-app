@@ -95,14 +95,6 @@ anchor, so a containerised deployment ships to Loki and stays quiet on stdout.
 With it false and Loki disabled, the stream level is `silent` and nothing is
 written anywhere.
 
-Separately, `DebugLoggerService` in
-`packages/nestjs-neo4jsonapi/src/core/debug/services/debug.logger.service.ts` is
-a file-based structured logger for multi-step LLM work — rounds, turns, stages
-and the LLM calls inside them. `DebugModule` is `@Global()`, so it is always
-available, but every method returns immediately unless `DEBUG_LOGGING_ENABLED`
-is `true`. Files are written under `DEBUG_LOG_PATH`, default `./logs`, which
-`.gitignore` ignores.
-
 ### Loki
 
 | Variable | Default | Effect |
