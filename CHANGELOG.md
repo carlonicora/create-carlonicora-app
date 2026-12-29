@@ -1,3 +1,9 @@
+## [1.22.1](https://github.com/carlonicora/create-carlonicora-app/compare/v1.22.0...v1.22.1) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* **template:** modules made with generate-module and generate-web-module build, start and save in a new app: nestjs-neo4jsonapi 8.63.1 and nextjs-jsonapi 6.68.1 correct the generators, the API and web apps declare the class-transformer and uuid packages the generated code imports, and the handbook lists the steps a new module needs before the app starts ([638e074](https://github.com/carlonicora/create-carlonicora-app/commit/638e07464bdf4fa883efab4c45c1c2b6bfa526a1))
+
 ## [1.22.0](https://github.com/carlonicora/create-carlonicora-app/compare/v1.21.0...v1.22.0) (2026-12-29)
 
 ### 🚀 Features
